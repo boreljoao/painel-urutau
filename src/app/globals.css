@@ -4497,3 +4497,49 @@ ul.lista-escolha,
   .fin-grade { grid-template-columns: 1fr; }
   .fin-sistemas { grid-template-columns: 1fr; }
 }
+
+/* ─── Agência (Visão geral, cobranças, custos) ───────────────────────────── */
+.ag-servicos { grid-column: span 8; }
+.ag-cobrancas { grid-column: span 4; color: var(--tinta); }
+.ag-custos { grid-column: span 4; }
+.ag-avisos { grid-column: 1 / -1; }
+.ag-servicos ol { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.ag-servicos li { display: grid; grid-template-columns: 150px minmax(0, 1fr) 80px 170px; align-items: center; gap: 10px; }
+.ag-servico-nome { font-weight: 600; font-size: 13.5px; }
+.ag-servico-barra { height: 12px; overflow: hidden; border-radius: 999px; background: var(--tom); }
+.ag-servico-barra span { display: block; height: 100%; min-width: 4px; border-radius: inherit; background: var(--cor); transition: width 600ms var(--ease); }
+.ag-servicos li b { text-align: right; font-size: 13px; font-variant-numeric: tabular-nums; }
+.ag-servicos li small { color: var(--suave); font-size: 12px; text-align: right; font-variant-numeric: tabular-nums; }
+.ag-cobrancas ul, .ag-custos ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.ag-cobrancas li { display: grid; grid-template-columns: minmax(0, 1fr) 32px auto; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; }
+.ag-cobrancas li b { text-align: right; }
+.ag-cobrancas > .nota { margin: 12px 0 0; padding-top: 10px; border-top: 1px solid var(--linha); }
+.ag-custos li { display: flex; justify-content: space-between; gap: 12px; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+.ag-custos li span { color: var(--suave); }
+.ag-simples { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; margin: 14px 0 0; padding-top: 12px; border-top: 1px solid var(--linha); }
+.ag-simples span { font-weight: 600; font-size: 13.5px; }
+.ag-simples b { font-variant-numeric: tabular-nums; }
+.ag-simples small { grid-column: 1 / -1; color: var(--suave); font-size: 12px; }
+.ag-avisos ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 6px; margin: 0; padding: 0; list-style: none; }
+.ag-avisos a { display: flex; align-items: flex-start; gap: 8px; padding: 9px 10px; border-radius: 10px; background: var(--tom); color: var(--tinta); font-size: 13px; line-height: 1.35; }
+.ag-avisos .ic { flex: none; width: 17px; height: 17px; margin-top: 1px; color: var(--cor); }
+.ag-avisos > .nota { margin: 10px 0 0; }
+.ag-resumo { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 16px; }
+.ag-imposto-valor { margin: 0 0 10px; font-size: 28px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.ag-imposto dl { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; margin: 0 0 12px; font-size: 13.5px; }
+.ag-imposto dt { color: var(--suave); }
+.ag-imposto dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+@media (hover: hover) and (pointer: fine) {
+  .ag-avisos a:hover { background: var(--tom-2); }
+}
+@media (max-width: 1180px) {
+  .ag-servicos, .ag-cobrancas, .ag-custos { grid-column: 1 / -1; }
+}
+@media (max-width: 760px) {
+  .ag-servicos li { grid-template-columns: 100px minmax(0, 1fr) 70px; }
+  .ag-servicos li small { display: none; }
+  .ag-resumo { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ag-servico-barra span { transition: none; }
+}

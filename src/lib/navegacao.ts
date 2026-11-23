@@ -78,6 +78,12 @@ export function itensDoRamo({ perfil, papel, modulos }: Omit<Entrada, "config">)
     podeVer("lancar") && { id: "instagram", rota: "instagram", nome: "Instagram", icone: "instagram", secao: "divulgacao", doNegocio: true },
   ];
   const lista = itens.filter((i): i is ItemNav => !!i);
+  // Agência: receitas, clientes e impostos vêm da Central (abas do pacote). As telas do núcleo, que
+  // dependem de lançar vendas à mão, ficam fora do menu até a empresa ligar em Seu pacote.
+  if (perfil === "agencia") {
+    const doNucleo = new Set(["vendas", "clientes", "recuperar", "financeiro", "impostos"]);
+    return lista.map((i) => (doNucleo.has(i.id) ? { ...i, ocultoPadrao: true } : i));
+  }
   if (perfil !== "consultorio") return lista;
   // Consultório: a rotina gira em torno da agenda. Menu enxuto, como a psicóloga usa no dia a dia.
   const ordem = ["agenda", "clientes", "confirmacoes", "recuperar", "financeiro", "whatsapp", "inicio", "vendas", "pacotes", "impostos", "instagram"];
