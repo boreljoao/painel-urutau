@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { modoDemo, urlDemo } from "@/lib/ambiente";
 import { ehDemo } from "@/lib/demo";
 import { obterUsuarioAtual } from "@/lib/servidor/auth";
 import { pacoteDe } from "@/pacotes/catalogo";
@@ -17,6 +19,8 @@ export const dynamic = "force-dynamic";
  */
 export default async function Demo({ searchParams }: { searchParams: Promise<{ limite?: string; ramo?: string }> }) {
   const { limite, ramo } = await searchParams;
+  // No painel de verdade, /demo leva para a demonstração (links antigos continuam funcionando).
+  if (!modoDemo()) redirect(`${urlDemo()}/demo${ramo ? `?ramo=${encodeURIComponent(ramo)}` : ""}`);
   const foco = RAMOS_DEMO.find((r) => r === ramo) ?? null;
   const ramos = foco ? [foco, ...RAMOS_DEMO.filter((r) => r !== foco)] : RAMOS_DEMO;
   const usuario = await obterUsuarioAtual();

@@ -1,9 +1,11 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
-import { and, eq, gte, inArray, like, lt, sql } from "drizzle-orm";
+import { and, eq, gte, inArray, sql } from "drizzle-orm";
 import { obterDb } from "@/db";
 import { type Perfil, agendamentos, categoriasDespesa, clientes, contatosClientes, despesas, negociosImoveis, empresaPainel, empresaUsuarios, empresas, fontesReceita, usuarios, veiculos, vendas } from "@/db/schema";
 import { DOMINIO_DEMO, HORAS_DEMO } from "@/lib/demo";
+import { modoDemo } from "@/lib/ambiente";
+import { apagarDemosVencidas } from "@/lib/servidor/contas-demo";
 import { diaDaSemana, diasNoMes, hoje, mesAtual, somarDias, somarMeses } from "@/lib/datas";
 import { hashSenha } from "@/lib/servidor/auth";
 import { agendaDoPacote } from "@/pacotes/catalogo";
@@ -180,15 +182,14 @@ export const nomeDoExemplo = (perfil: Perfil) => EXEMPLOS[perfil]?.empresa ?? ""
 const sortear = <T,>(lista: T[]) => lista[Math.floor(Math.random() * lista.length)];
 const entre = (min: number, max: number) => min + Math.random() * (max - min);
 
-/** Apaga as demonstrações com mais de um dia: as empresas (e tudo dentro delas) e as contas. */
+/**
+ * Apaga as demonstrações com mais de um dia: as empresas (e tudo dentro delas) e as contas.
+ * Só roda na demonstração (PAINEL_MODO=demo); no painel de verdade não faz nada.
+ * Mesmo lá, empresa com alguém que não é visitante nunca sai (src/lib/servidor/contas-demo.ts).
+ */
 export async function limparDemos() {
-  const db = obterDb();
-  const velhas = db
-    .select({ id: usuarios.id })
-    .from(usuarios)
-    .where(and(like(usuarios.email, `%@${DOMINIO_DEMO}`), lt(usuarios.criadoEm, sql`now() - make_interval(hours => ${HORAS_DEMO})`)));
-  await db.delete(empresas).where(inArray(empresas.id, db.select({ id: empresaUsuarios.empresaId }).from(empresaUsuarios).where(inArray(empresaUsuarios.usuarioId, velhas))));
-  await db.delete(usuarios).where(inArray(usuarios.id, velhas));
+  if (!modoDemo()) return { empresas: 0, contas: 0 };
+  return apagarDemosVencidas(obterDb(), HORAS_DEMO);
 }
 
 /** A empresa de exemplo desse ramo que o visitante já tem aberta (para reabrir sem criar outra). */
@@ -204,6 +205,7 @@ export async function demoAberta(usuarioId: string, perfil: Perfil): Promise<str
 
 /** Cria uma conta de visitante com uma empresa de exemplo do ramo, cheia de lançamentos. */
 export async function criarDemo(perfil: Perfil): Promise<{ usuarioId: string; empresaId: string }> {
+  if (!modoDemo()) throw new Error("Demonstração desligada neste painel (falta PAINEL_MODO=demo).");
   const x = EXEMPLOS[perfil];
   if (!x) throw new Error(`Sem exemplo para ${perfil}`);
   const db = obterDb();

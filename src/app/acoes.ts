@@ -7,6 +7,7 @@ import { obterDb } from "@/db";
 import { auditoria, usuarios } from "@/db/schema";
 import type { EstadoForm } from "@/lib/estado-form";
 import { ehDemo } from "@/lib/demo";
+import { modoDemo } from "@/lib/ambiente";
 import { VERSAO_TERMOS } from "@/lib/legal";
 import { conferirSenha, encerrarSessao, hashSenha, iniciarSessao } from "@/lib/servidor/auth";
 import { errosPorCampo, formParaObjeto } from "@/lib/validacao";
@@ -58,6 +59,7 @@ export async function cadastrar(_: EstadoForm, fd: FormData): Promise<EstadoForm
   if (!r.success) return { erros: errosPorCampo(r.error), valores: devolver };
   const { nome, email, senha } = r.data;
   if (ehDemo(email)) return { erros: { email: "E-mail inválido" }, valores: devolver };
+  if (modoDemo()) return { erros: { _: "Esta é a demonstração. Crie a sua conta no painel." }, valores: devolver };
   if (!(await freioPorIp("cadastro", 5, 60 * 60))) return { erros: { _: "Muitas contas criadas daqui agora. Tente de novo mais tarde." }, valores: devolver };
   const db = obterDb();
   let id: string;

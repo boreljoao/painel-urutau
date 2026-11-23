@@ -14,6 +14,7 @@
  "lib/calculos/recorrentes.ts": "e55dc473e2cd7e3f3ca033ed9fa67ab1c0d3b0025258311eb919d25fbde49966",
  "lib/calculos/simples.ts": "4d420bb3c41dcd8a7997ec9489f23f9591c0f9c9dba9052bd31f2519fd24646f",
  "lib/chat-site.ts": "5fa5b7de007594ea98bdda10daa7e04a79808723b733b48629f057c1f6a952c8",
+ "lib/contas-demo.ts": "89347dbac4d6e6e92b1c09b8dcfb02b015e20469818e754c0e0e49e7310ec718",
  "lib/csv.ts": "f2f7839cb2c73c186c289d1fcd588c7dcbf38de7df3dc6109f97488007ca171e",
  "lib/datas.ts": "c12893e04eeb5aeecbc2ebf12838ed12e5e52b609852412d13a164694876657e",
  "lib/dinheiro.ts": "2cde19db34fea97fb65f95df79c8d640e56f14f2a9e91ec8b4e68b06def41942",
@@ -37,6 +38,7 @@
  "lib/servidor/ciclo-venda.ts": "97e2644daf0517d556f0303b3a9f32f2754707636e978ebfcda6fffc4b3d9dd5",
  "lib/servidor/clientes.ts": "d576bf62ff51a5d358f716bfb75b72c629767ed1aeff58f2aeab863c902a987d",
  "lib/servidor/conferencia.ts": "f290fc0087823bbd8721a4fd092563c172c462b4f6ca07d22459f259e47a2571",
+ "lib/servidor/contas-demo.ts": "7704426cf3f24ac8dd36408f6f8b6371d5c8afb465ccd4e406472cb1d90b247f",
  "lib/servidor/contas.ts": "b2b209b5da4ea26a185c8224f618a0a5b121e09fc72b637e76de8e82b1e59940",
  "lib/servidor/dividas.ts": "0af98920c3350c2af1f6cf7b685b2cc13d397b8097dee1ee2fea9ffb7b990dd3",
  "lib/servidor/estoque.ts": "8b8a3a13a8f46c7748568b4ba26cb4f73de9510d65304b40dd5a6eb6551660b0",
@@ -51,5 +53,5 @@
  "lib/servidor/segredos.ts": "ced285d49073c241c85889e1066bb3ebb34050dc71d97c86f6518261e43b8536",
  "lib/servidor/tarefas.ts": "5f92a2d8f0b6a815c40d1fea0629a5c4c6f386932dc7ca40ee4fe33a5fc4582c",
  "lib/textos-dividas.ts": "357e7159d71f6b5c73096eb84b9f641610e3eb628a25f4c41463aaf4201886cc",
- "lib/validacao.ts": "ff36755931fa831da3dd5106523ebff1dca44c15af1cede7dc36fa784589876f"
+ "lib/validacao.ts": "0f6a416b5250d7c2e4f1048eda79eed83819194cd1253449b25dc1bbcff05fe2"
 }
