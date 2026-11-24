@@ -5,6 +5,8 @@ import { clientesAgencia, contratosAgencia } from "@/lib/servidor/agencia";
 import { exigirAgencia } from "@/servidor/agencia";
 import { Icone } from "@/componentes/Icone";
 import { porcento, reais } from "@/componentes/formato";
+import { NOME_TIPO_ITEM } from "@/lib/contratos-urutau";
+import { urlCentral } from "@/lib/ambiente";
 
 export const metadata = { title: "Clientes e contratos" };
 export const dynamic = "force-dynamic";
@@ -31,6 +33,11 @@ export default async function Carteira({ params }: { params: Promise<{ empresaId
           <p>
             {ativos.length} {ativos.length === 1 ? "cliente ativo" : "clientes ativos"} · {reais(mrr)} por mês em {nomeDoMes(mes).toLowerCase()}. Cadastro e edição ficam na Central.
           </p>
+        </div>
+        <div className="topo-acoes">
+          <a className="botao" href={`${urlCentral()}/admin/clientes/novo`} target="_blank" rel="noreferrer">
+            + Novo contrato
+          </a>
         </div>
       </header>
 
@@ -92,19 +99,47 @@ export default async function Carteira({ params }: { params: Promise<{ empresaId
         {contratos.length ? (
           <ul className="contratos">
             {contratos.map((k) => (
-              <li key={k.id}>
+              <li key={k.id} className="ag-contrato">
                 <span>
-                  <strong>{k.cliente}</strong>
-                  <small>{k.itens.map((i) => `${i.servico}${i.descricao ? ` (${i.descricao})` : ""} ${reais(i.valor)}${i.recorrencia === "mensal" ? "/mês" : " avulso"}`).join(" · ")}</small>
+                  <strong>
+                    <a className="link" href={`${urlCentral()}/admin/clientes/${k.clienteId}`} target="_blank" rel="noreferrer">
+                      {k.cliente}
+                    </a>
+                  </strong>
                   <small>
                     Desde {dataCurta(k.inicio)}
                     {k.fim ? ` · até ${mesCurto(k.fim)}` : " · sem prazo"} · vence dia {k.diaVencimento}
                     {k.descontoPcm ? ` · desconto de ${porcento(k.descontoPcm)}${k.descontoMeses ? ` nos ${k.descontoMeses} primeiros meses` : ""}` : ""}
-                    {k.motivoEncerramento ? ` · ${k.motivoEncerramento}` : ""}
                   </small>
+                  <ul className="ag-itens">
+                    {k.itens.map((i) => (
+                      <li key={i.id}>
+                        <span className="pilula ag-tipo">{NOME_TIPO_ITEM[i.tipo]}</span>
+                        <span>
+                          {i.servico}
+                          {i.descricao ? ` · ${i.descricao}` : ""}
+                          {i.executa ? <small> · executa: {i.executa}</small> : null}
+                        </span>
+                        <b>
+                          {reais(i.valor)}
+                          {i.recorrencia === "mensal" ? "/mês" : ""}
+                          {i.promocao != null && i.mesesPromocao ? <small> · promoção {reais(i.promocao)} nos {i.mesesPromocao} primeiros meses</small> : null}
+                        </b>
+                      </li>
+                    ))}
+                  </ul>
+                  {(k.fechouCom || k.observacao || k.observacaoCliente || k.motivoEncerramento) && (
+                    <small className="ag-obs">
+                      {k.fechouCom ? `Fechou: ${k.fechouCom}. ` : ""}
+                      {k.observacao ? `${k.observacao} ` : ""}
+                      {k.observacaoCliente ? `${k.observacaoCliente} ` : ""}
+                      {k.motivoEncerramento ? `Encerrado: ${k.motivoEncerramento}` : ""}
+                    </small>
+                  )}
                 </span>
                 <span className="contrato-valor">
                   <b>{k.mensalidade ? `${reais(k.mensalidade)}/mês` : "—"}</b>
+                  {k.restante != null && <small>faltam {reais(k.restante)} até o fim</small>}
                   <span className={`pilula ${k.status === "ativo" ? "aluguel-st-repassado" : "aluguel-st-a_vencer"}`}>{NOME_STATUS[k.status]}</span>
                 </span>
                 <span />

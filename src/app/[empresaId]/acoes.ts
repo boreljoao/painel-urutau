@@ -10,7 +10,7 @@ import { pode, podeAlterarLancamento } from "@/lib/permissoes";
 import { ErroEstoque } from "@/lib/servidor/estoque";
 import { excluirVenda, explicarOrigem, origemDaVenda, restaurarVenda } from "@/lib/servidor/ciclo-venda";
 import { registrarAuditoria } from "@/lib/servidor/auditoria";
-import { clienteDaEmpresa } from "@/lib/servidor/clientes";
+import { acharOuCriarPorTelefone, clienteDaEmpresa } from "@/lib/servidor/clientes";
 import { conferirVenda } from "@/lib/servidor/conferencia";
 import { errosPorCampo, esquemaCliente, esquemaDespesa, esquemaVenda, formParaObjeto } from "@/lib/validacao";
 import { exigirPermissao } from "@/servidor/acesso";
@@ -23,12 +23,31 @@ export async function conferir(empresaId: string, vendaId: string): Promise<{ er
   if (!ok) return { erro: "Esta venda já foi conferida ou foi excluída." };
 }
 
+/** Venda com cliente novo na hora: valida os dois juntos; o cliente só é gravado se a venda também for válida. */
+function lerVenda(valores: Record<string, string>) {
+  const novo = valores.clienteId === "__novo";
+  const r = esquemaVenda.safeParse(novo ? { ...valores, clienteId: "" } : valores);
+  const c = novo ? esquemaCliente.safeParse({ nome: valores.novoClienteNome ?? "", telefone: valores.novoClienteTelefone ?? "" }) : null;
+  if (r.success && (!c || c.success)) return { venda: r.data, novoCliente: c?.success ? c.data : null };
+  const errosCliente = c && !c.success ? Object.fromEntries(Object.entries(errosPorCampo(c.error)).map(([k, m]) => [k === "nome" ? "novoClienteNome" : "novoClienteTelefone", m])) : {};
+  return { erros: { ...(r.success ? {} : errosPorCampo(r.error)), ...errosCliente } };
+}
+
+/** Grava o cliente novo (ou acha o que já tem esse telefone) e devolve o id para a venda. */
+async function clienteDaVenda(db: ReturnType<typeof obterDb>, empresaId: string, usuarioId: string, clienteId: string | null, novo: { nome: string; telefone: string | null } | null) {
+  if (!novo) return clienteId;
+  if (novo.telefone) return (await acharOuCriarPorTelefone(db, empresaId, novo.telefone, novo.nome, "manual")).cliente.id;
+  const [c] = await db.insert(clientes).values({ empresaId, nome: novo.nome, origem: "manual", criadoPor: usuarioId }).returning({ id: clientes.id });
+  return c.id;
+}
+
 /** Venda lançada à mão pelo painel. As mesmas regras do app: fonte e cliente têm de ser desta empresa. */
 export async function lancarVenda(empresaId: string, _: EstadoForm, fd: FormData): Promise<EstadoForm> {
   const ctx = await exigirPermissao(empresaId, "lancar");
   const valores = formParaObjeto(fd);
-  const r = esquemaVenda.safeParse(valores);
-  if (!r.success) return { erros: errosPorCampo(r.error), valores };
+  const lido = lerVenda(valores);
+  if (!lido.venda) return { erros: lido.erros, valores };
+  const r = { data: lido.venda };
   const db = obterDb();
   const [fonte] = await db
     .select({ id: fontesReceita.id })
@@ -37,6 +56,7 @@ export async function lancarVenda(empresaId: string, _: EstadoForm, fd: FormData
     .limit(1);
   if (!fonte) return { erros: { fonteReceitaId: "Escolha de onde veio a venda" }, valores };
   if (r.data.clienteId && !(await clienteDaEmpresa(db, empresaId, r.data.clienteId))) return { erros: { clienteId: "Cliente inválido" }, valores };
+  const clienteId = await clienteDaVenda(db, empresaId, ctx.usuario.id, r.data.clienteId, lido.novoCliente);
   await db.insert(vendas).values({
     empresaId,
     criadoPor: ctx.usuario.id,
@@ -47,10 +67,10 @@ export async function lancarVenda(empresaId: string, _: EstadoForm, fd: FormData
     formaPagamento: r.data.formaPagamento,
     status: r.data.status,
     dataRecebimento: r.data.dataRecebimento,
-    clienteId: r.data.clienteId,
+    clienteId,
   });
   revalidatePath(`/${empresaId}`, "layout");
-  return { ok: "Venda salva." };
+  return { ok: lido.novoCliente ? "Venda salva e cliente cadastrado." : "Venda salva." };
 }
 
 export async function lancarDespesa(empresaId: string, _: EstadoForm, fd: FormData): Promise<EstadoForm> {
@@ -99,8 +119,9 @@ async function lancamentoAlteravel(empresaId: string, tabela: "venda" | "despesa
 
 export async function editarVenda(empresaId: string, id: string, _: EstadoForm, fd: FormData): Promise<EstadoForm> {
   const valores = formParaObjeto(fd);
-  const r = esquemaVenda.safeParse(valores);
-  if (!r.success) return { erros: errosPorCampo(r.error), valores };
+  const lido = lerVenda(valores);
+  if (!lido.venda) return { erros: lido.erros, valores };
+  const r = { data: lido.venda };
   const a = await lancamentoAlteravel(empresaId, "venda", id);
   if (a.erro) return { erros: { _: a.erro }, valores };
   const { db, ctx } = a;
@@ -114,6 +135,7 @@ export async function editarVenda(empresaId: string, id: string, _: EstadoForm, 
   // Venda do caixa (itens e estoque) ou de um carro do pátio: o valor não muda solto aqui.
   const origem = explicarOrigem(await origemDaVenda(db, empresaId, id));
   if (!origem.valorLivre && r.data.valor !== a.valor) return { erros: { valor: origem.aviso ?? "O valor desta venda não muda por aqui." }, valores };
+  const clienteId = await clienteDaVenda(db, empresaId, ctx.usuario.id, r.data.clienteId, lido.novoCliente);
   await db
     .update(vendas)
     .set({
@@ -124,7 +146,7 @@ export async function editarVenda(empresaId: string, id: string, _: EstadoForm, 
       formaPagamento: r.data.formaPagamento,
       status: r.data.status,
       dataRecebimento: r.data.dataRecebimento,
-      clienteId: r.data.clienteId,
+      clienteId,
       atualizadoEm: new Date(),
     })
     .where(and(eq(vendas.id, id), eq(vendas.empresaId, empresaId)));

@@ -13,3 +13,6 @@ export const urlDemo = () => semBarra(process.env.PAINEL_URL_DEMO || "https://pa
 
 /** Endereço do painel de verdade, para onde a demonstração manda quem quer criar conta ou entrar. Vazio = não configurado. */
 export const urlReal = () => semBarra(process.env.PAINEL_URL_REAL || "");
+
+/** A Central da Urutau (app interno): cadastrar contrato e dar baixa em cobrança são feitos lá. */
+export const urlCentral = () => semBarra(process.env.CENTRAL_URL || "https://app-urutau.vercel.app");

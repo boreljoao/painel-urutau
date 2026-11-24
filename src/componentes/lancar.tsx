@@ -97,9 +97,13 @@ export function useSalvar(acao: AcaoForm, salvo: (t: string, valores?: Record<st
 }
 
 /** Os mesmos formulários servem para lançar e para editar: na edição, `inicial` traz os valores gravados. */
+/** Valor do select que abre os campos de cliente novo (o servidor cria o cliente junto com a venda). */
+const CLIENTE_NOVO = "__novo";
+
 export function FormVenda({ hoje, fontes, clientes, lancarVenda, salvo, inicial, rotulo = "Salvar venda" }: Opcoes & { salvo: (t: string) => void; inicial?: Record<string, string>; rotulo?: string }) {
   const { erros, v, enviar, pendente, versao } = useSalvar(lancarVenda, salvo, inicial);
   const [status, setStatus] = useState(v.status ?? "recebido");
+  const [cliente, setCliente] = useState(v.clienteId ?? "");
   return (
     <form key={versao} action={enviar} className="form-lancar">
       <Campo rotulo="Valor (R$)" erro={erros.valor}>
@@ -146,8 +150,9 @@ export function FormVenda({ hoje, fontes, clientes, lancarVenda, salvo, inicial,
         </Campo>
       )}
       <Campo rotulo="Cliente (opcional)" erro={erros.clienteId}>
-        <select name="clienteId" defaultValue={v.clienteId ?? ""}>
+        <select name="clienteId" value={cliente} onChange={(e) => setCliente(e.target.value)}>
           <option value="">Sem cliente</option>
+          <option value={CLIENTE_NOVO}>+ Cadastrar cliente novo agora</option>
           {clientes.map((c) => (
             <option key={c.id} value={c.id}>
               {c.nome}
@@ -155,6 +160,16 @@ export function FormVenda({ hoje, fontes, clientes, lancarVenda, salvo, inicial,
           ))}
         </select>
       </Campo>
+      {cliente === CLIENTE_NOVO && (
+        <>
+          <Campo rotulo="Nome do cliente novo" erro={erros.novoClienteNome}>
+            <input name="novoClienteNome" defaultValue={v.novoClienteNome} maxLength={120} required autoComplete="off" />
+          </Campo>
+          <Campo rotulo="WhatsApp (opcional)" erro={erros.novoClienteTelefone}>
+            <input name="novoClienteTelefone" inputMode="tel" placeholder="(21) 99999-8888" defaultValue={v.novoClienteTelefone} autoComplete="off" />
+          </Campo>
+        </>
+      )}
       {erros._ && (
         <p className="erro-pequeno largo" role="alert">
           {erros._}

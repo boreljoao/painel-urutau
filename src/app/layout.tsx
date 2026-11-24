@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Figtree } from "next/font/google";
 import "./globals.css";
 import { modoDemo, urlDemo, urlReal } from "@/lib/ambiente";
+import { SCRIPT_TEMA } from "@/componentes/tema";
 
 const texto = Figtree({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--fonte" });
 
@@ -30,7 +31,10 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="pt-BR" className={texto.variable}>
+    <html lang="pt-BR" className={texto.variable} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: SCRIPT_TEMA }} />
+      </head>
       <body>{children}</body>
     </html>
   );

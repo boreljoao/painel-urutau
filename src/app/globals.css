@@ -4609,3 +4609,196 @@ ul.lista-escolha,
 @media (prefers-reduced-motion: reduce) {
   .sol-tipo { transition: none; }
 }
+
+/* ─── Trocar de empresa e tema ───────────────────────────────────────────── */
+.troca-empresa { position: relative; }
+.troca-empresa > summary { cursor: pointer; list-style: none; border-radius: 12px; padding: 6px; margin: -6px; }
+.troca-empresa > summary::-webkit-details-marker { display: none; }
+.troca-empresa > summary > span { display: grid; flex: 1; min-width: 0; }
+.troca-empresa small, .troca-lista small { color: var(--suave); font-size: 12px; font-weight: 500; }
+.troca-seta { flex: none; width: 18px; height: 18px; color: var(--suave); transition: transform 160ms var(--ease); }
+.troca-empresa[open] .troca-seta { transform: rotate(180deg); }
+.troca-lista { position: absolute; z-index: 60; top: calc(100% + 8px); left: 0; right: 0; min-width: 240px; display: grid; gap: 2px; padding: 8px; border: 1px solid var(--linha); border-radius: 14px; background: var(--superficie); box-shadow: 0 12px 32px rgb(0 0 0 / 0.14); }
+.troca-lista p { margin: 4px 8px 6px; color: var(--suave); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+.troca-lista a { display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 10px; color: var(--tinta); font-weight: 600; font-size: 14px; }
+.troca-lista a > span:last-child { display: grid; min-width: 0; }
+.troca-lista .marca-sinal { width: 28px; height: 28px; font-size: 14px; border-radius: 8px; }
+.troca-lista .troca-todas { color: var(--suave); font-weight: 500; }
+.troca-lista .troca-todas .ic { width: 16px; height: 16px; }
+.botao-tema { display: flex; align-items: center; gap: 10px; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; text-align: left; }
+.botao-tema .ic { width: 18px; height: 18px; }
+.barra-movel { display: none; }
+@media (hover: hover) and (pointer: fine) {
+  .troca-empresa > summary:hover, .troca-lista a:hover { background: var(--tom); }
+}
+@media (max-width: 900px) {
+  .barra-movel { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+  .barra-movel .marca { display: flex; }
+  .barra-movel .troca-empresa { flex: 1; min-width: 0; }
+  .barra-movel .troca-lista { right: auto; width: min(320px, calc(100vw - 32px)); }
+  .botao-tema.so-icone { width: 40px; height: 40px; justify-content: center; border-radius: 12px; background: var(--superficie); }
+  .botao-tema.so-icone span { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .troca-seta { transition: none; }
+}
+
+/* ─── Modo escuro (escolhido pela pessoa, guardado no aparelho) ──────────── */
+:root[data-tema="escuro"] {
+  --fundo: #0f131d;
+  --superficie: #171c29;
+  --tom: #1d2331;
+  --tom-2: #262d3e;
+  --linha: #2c3446;
+  --tinta: #e8ebf1;
+  --suave: #a4acba;
+  --apagado: #7b8394;
+  --bom: #4cc38a;
+  --ruim: #f07167;
+  --alerta: #e0a43a;
+  --chart-muted: #4a5266;
+  --grid: #262d3e;
+  --axis-ink: #8a92a3;
+  color-scheme: dark;
+}
+:root[data-tema="escuro"] body { background: var(--fundo); color: var(--tinta); }
+:root[data-tema="escuro"] .lado { box-shadow: none; }
+:root[data-tema="escuro"] input, :root[data-tema="escuro"] select, :root[data-tema="escuro"] textarea { background-color: var(--tom); color: var(--tinta); border-color: var(--linha); }
+:root[data-tema="escuro"] .botao { color: #fff; }
+:root[data-tema="escuro"] .pilula.sol-st-fechada, :root[data-tema="escuro"] .pilula.aluguel-st-a_vencer { background: var(--tom-2); color: var(--suave); }
+:root[data-tema="escuro"] .pilula-whatsapp { background: #39414b; color: #7dae93; }
+:root[data-tema="escuro"] .pilula-site { background: #3a404f; color: #869bbf; }
+:root[data-tema="escuro"] .pilula-equipe { background: #3e4049; color: #bfa473; }
+:root[data-tema="escuro"] .celula.pouco { background: #3e4049; color: #bfa473; }
+:root[data-tema="escuro"] .celula.zero { background: #3e3e4a; color: var(--tinta); }
+:root[data-tema="escuro"] .no-ar { background: #39414b; color: #7dae93; }
+:root[data-tema="escuro"] .bolhas { background: #3c3f4b; color: var(--tinta); }
+:root[data-tema="escuro"] .bolha { background: #3f434f; color: var(--tinta); }
+:root[data-tema="escuro"] .bolha-agente, :root[data-tema="escuro"] .bolha-humano { background: #394348; color: var(--tinta); }
+:root[data-tema="escuro"] .bolha-sistema { background: #3f4146; color: var(--tinta); }
+:root[data-tema="escuro"] .responder { background: #3c414e; color: var(--tinta); }
+:root[data-tema="escuro"] .responder input { background: #3f434f; color: var(--tinta); }
+:root[data-tema="escuro"] .faixa-alerta { background: #3e3e4a; color: var(--tinta); }
+:root[data-tema="escuro"] .pilula-pagar { background: #3e3e4a; color: var(--tinta); }
+:root[data-tema="escuro"] .pilula-receber { background: #39414b; color: #7dae93; }
+:root[data-tema="escuro"] .aviso-equipe { background: #3e4049; color: #bfa473; }
+:root[data-tema="escuro"] .faixa-conversa { background: #39414b; color: #7dae93; }
+:root[data-tema="escuro"] .responder-bloco { background: #3c414e; color: var(--tinta); }
+:root[data-tema="escuro"] .rascunho { background: #3f424b; color: var(--tinta); }
+:root[data-tema="escuro"] .conversa-fechada { background: #3c414e; color: var(--tinta); }
+:root[data-tema="escuro"] .botao-texto-perigo:hover { background: #3e3e4a; color: var(--tinta); }
+:root[data-tema="escuro"] .variacao.sobe { background: #39414b; color: #7dae93; }
+:root[data-tema="escuro"] .variacao.desce { background: #3e3e4a; color: var(--tinta); }
+:root[data-tema="escuro"] .precisa-hoje a.urgente { background: #3e3e4a; color: var(--tinta); }
+:root[data-tema="escuro"] .marcacao.situacao-atendido { background: #3a414c; color: var(--tinta); }
+:root[data-tema="escuro"] .marcacao.situacao-faltou { background: #3e3f4b; color: var(--tinta); }
+:root[data-tema="escuro"] .pilula.situacao-atendido { background: #39414b; color: var(--tinta); }
+:root[data-tema="escuro"] .pilula.situacao-faltou { background: #3e3e4a; color: var(--tinta); }
+:root[data-tema="escuro"] .aviso-choque { background: #3e414b; color: #bfa47c; }
+:root[data-tema="escuro"] .ig2-item.azul { background: #3b414f; color: var(--tinta); }
+:root[data-tema="escuro"] .ig2-item.laranja { background: #3f414a; color: var(--tinta); }
+:root[data-tema="escuro"] .ig2-item.verde { background: #3b414c; color: var(--tinta); }
+:root[data-tema="escuro"] .ig2-item.roxo { background: #3c404f; color: var(--tinta); }
+:root[data-tema="escuro"] .ig2-item.vermelho { background: #3e404c; color: var(--tinta); }
+:root[data-tema="escuro"] .ig-selo.azul { background: #3b414f; color: #87a9f4; }
+:root[data-tema="escuro"] .ig-selo.laranja { background: #3f414a; color: #d6a078; }
+:root[data-tema="escuro"] .ig-selo.verde { background: #3b414c; color: #80b59b; }
+:root[data-tema="escuro"] .ig-selo.roxo { background: #3c404f; color: #af9cea; }
+:root[data-tema="escuro"] .ig-selo.vermelho { background: #3e404c; color: var(--tinta); }
+:root[data-tema="escuro"] .ig-celular { background: #3f434f; color: var(--tinta); }
+:root[data-tema="escuro"] .ig-pontos i.ativo { background: #3f434f; color: var(--tinta); }
+:root[data-tema="escuro"] .ao-vivo { background: #3b414c; color: #80b59b; }
+:root[data-tema="escuro"] .agenda2-chip.alerta { background: #3f414a; border-color: #5c5956; color: #d6a078; }
+:root[data-tema="escuro"] .agenda2 .marcacao { background: #3b414c; color: var(--tinta); }
+:root[data-tema="escuro"] .agenda2 .marcacao.situacao-marcado { background: #3f414a; color: var(--tinta); }
+:root[data-tema="escuro"] .agenda2 .marcacao.situacao-confirmado { background: #3b414c; color: var(--tinta); }
+:root[data-tema="escuro"] .agenda2-confirmar .pilula { background: #3f414a; color: #d6a078; }
+:root[data-tema="escuro"] .agenda2-mes-item { background: #3b414c; color: var(--tinta); }
+:root[data-tema="escuro"] .agenda2-mes-item.situacao-marcado { background: #3f414a; color: var(--tinta); }
+:root[data-tema="escuro"] .vg-pendencia.urgente { background: #3e404c; color: var(--tinta); }
+:root[data-tema="escuro"] .vg-delta.sobe { background: #3b414c; color: #80b59b; }
+:root[data-tema="escuro"] .vg-delta.desce { background: #3e404c; color: var(--tinta); }
+:root[data-tema="escuro"] .vg-atividade li.recente a, :root[data-tema="escuro"] .vg-atividade li.recente > div { background: #3b414c; color: var(--tinta); }
+:root[data-tema="escuro"] .vg-faixa.ruim { background: #3e404c; color: var(--tinta); }
+:root[data-tema="escuro"] .pub-erro { background: #3e404c; color: var(--tinta); }
+:root[data-tema="escuro"] .pub-sucesso { background: #3b414c; color: #80b59b; }
+:root[data-tema="escuro"] .pub-status.alerta { background: #3f414a; color: #d6a078; }
+:root[data-tema="escuro"] .pub-status.bom { background: #3b414c; color: #80b59b; }
+:root[data-tema="escuro"] .pub-status.ruim { background: #3e404c; color: var(--tinta); }
+:root[data-tema="escuro"] .cp-mini-bloco { background: #3b414c; color: var(--tinta); }
+:root[data-tema="escuro"] .cp-mini-bloco.roxo { background: #3c404f; color: var(--tinta); }
+:root[data-tema="escuro"] .agenda2 .marcacao.recorrente:not(.situacao-marcado) { background: #3c404f; color: var(--tinta); }
+:root[data-tema="escuro"] .agenda2-mes-item.recorrente { background: #3c404f; color: var(--tinta); }
+:root[data-tema="escuro"] .patio-resumo .alerta { background: #3f424d; border-color: #5c5956; color: var(--tinta); }
+:root[data-tema="escuro"] .pilula.veiculo-disponivel { background: #3b414c; color: #80b59b; }
+:root[data-tema="escuro"] .pilula.veiculo-reservado { background: #3f414a; color: #d6a078; }
+:root[data-tema="escuro"] .pilula.veiculo-preparacao { background: #3c404f; color: #9e99f1; }
+:root[data-tema="escuro"] .patio-lucro-previo { background: #3b414c; color: #80b59b; }
+:root[data-tema="escuro"] .patio-lucro-previo.ruim { background: #3e404c; color: var(--tinta); }
+:root[data-tema="escuro"] .agenda2 .marcacao.tipo-entregas { background: #3b414c; color: var(--tinta); }
+:root[data-tema="escuro"] .agenda2 .marcacao.tipo-testdrive { background: #3b404f; color: var(--tinta); }
+:root[data-tema="escuro"] .agenda2 .marcacao.tipo-retornos { background: #3f414a; color: var(--tinta); }
+:root[data-tema="escuro"] .agenda2 .marcacao.tipo-visitas { background: #3c404f; color: var(--tinta); }
+:root[data-tema="escuro"] .agenda2-mes-item.tipo-vendas { background: #36424d; color: #7bb4af; }
+:root[data-tema="escuro"] .semana-dia .semana-vendas { background: #36424d; color: #7bb4af; }
+:root[data-tema="escuro"] .pdv-aviso.ok { background: #3b414c; color: #80b59b; }
+:root[data-tema="escuro"] .pdv-aviso.erro { background: #3e404c; color: var(--tinta); }
+:root[data-tema="escuro"] .pilula.sit-ok { background: #3b414c; color: #80b59b; }
+:root[data-tema="escuro"] .pilula.sit-abaixo_minimo { background: #3f414a; color: #d6a078; }
+:root[data-tema="escuro"] .pilula.sit-sem_estoque, :root[data-tema="escuro"] .pilula.sit-negativo { background: #3e404c; color: var(--tinta); }
+:root[data-tema="escuro"] .vg-numero.vg-alerta { background: #3f424d; border-color: #5c5956; color: var(--tinta); }
+:root[data-tema="escuro"] .loja-contas li.atrasado a { background: #3f414e; border-color: #5c515a; color: var(--tinta); }
+:root[data-tema="escuro"] .janela-aviso { background: #3f414a; color: #bf9c77; }
+:root[data-tema="escuro"] .pilula.rec-motivo-ritmo { background: #3f414a; color: #d6a078; }
+:root[data-tema="escuro"] .pilula.rec-res-comprou, :root[data-tema="escuro"] .pilula.rec-res-agendou { background: #3b414c; color: #80b59b; }
+:root[data-tema="escuro"] .pilula.rec-res-respondeu { background: #3b404f; color: #839eea; }
+:root[data-tema="escuro"] .pilula.imovel-st-disponivel { background: #3b414c; color: #80b59b; }
+:root[data-tema="escuro"] .pilula.imovel-st-reservado { background: #3f414a; color: #d6a078; }
+:root[data-tema="escuro"] .pilula.imovel-st-alugado { background: #3b404f; color: #839eea; }
+:root[data-tema="escuro"] .pilula.imovel-st-vendido { background: #3c3f4f; color: #af89ea; }
+:root[data-tema="escuro"] .funil-conta.bom { background: #3b414c; color: #80b59b; }
+:root[data-tema="escuro"] .funil-tipo.compra { background: #3c3f4f; color: #af89ea; }
+:root[data-tema="escuro"] .funil-tipo.locacao { background: #3b404f; color: #839eea; }
+:root[data-tema="escuro"] .funil-passo.atrasado { background: #3e404c; color: var(--tinta); }
+:root[data-tema="escuro"] .pilula.etapa-atendimento { background: #3a414f; color: #74accb; }
+:root[data-tema="escuro"] .pilula.etapa-visita { background: #3f414a; color: #d6a078; }
+:root[data-tema="escuro"] .pilula.etapa-proposta { background: #3c3f4f; color: #af89ea; }
+:root[data-tema="escuro"] .pilula.etapa-fechado { background: #3b414c; color: #80b59b; }
+:root[data-tema="escuro"] .pilula.etapa-perdido { background: #3e404c; color: var(--tinta); }
+:root[data-tema="escuro"] .negocio-comissao { background: #3b414c; color: #80b59b; }
+:root[data-tema="escuro"] .pilula.aluguel-st-vence_hoje { background: #3f414a; color: #d6a078; }
+:root[data-tema="escuro"] .pilula.aluguel-st-atrasado { background: #3e404c; color: var(--tinta); }
+:root[data-tema="escuro"] .pilula.aluguel-st-repassar { background: #3b404f; color: #839eea; }
+:root[data-tema="escuro"] .pilula.aluguel-st-repassado { background: #3b414c; color: #80b59b; }
+:root[data-tema="escuro"] .locacao-avisos li { background: #3f424d; color: var(--tinta); }
+:root[data-tema="escuro"] .pilula.sol-st-nova { background: #3f414a; color: #d6a078; }
+:root[data-tema="escuro"] .pilula.sol-st-andamento { background: #3b404f; color: #839eea; }
+:root[data-tema="escuro"] .pilula.sol-st-voce { background: #3e404c; color: var(--tinta); }
+:root[data-tema="escuro"] .pilula.sol-st-feita { background: #3b414c; color: #80b59b; }
+:root[data-tema="escuro"] .sol-aviso { background: #3c424e; border-color: #505b60; color: var(--tinta); }
+
+/* ─── Agência: previsão e contratos completos ────────────────────────────── */
+.ag-previsao { grid-column: 1 / -1; }
+.ag-previsao-numeros { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 0 0 16px; }
+.ag-previsao-numeros dt { color: var(--suave); font-size: 13px; }
+.ag-previsao-numeros dd { margin: 2px 0 0; font-weight: 700; font-size: 20px; font-variant-numeric: tabular-nums; }
+.ag-previsao-numeros dd.ruim { color: var(--ruim); }
+.ag-previsao-barras { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.ag-previsao-barras li { display: grid; gap: 4px; justify-items: center; }
+.ag-previsao-barras small { color: var(--suave); font-size: 11.5px; }
+.ag-barra { display: flex; flex-direction: column; justify-content: flex-end; width: 100%; height: 110px; overflow: hidden; border-radius: 8px; background: var(--tom); }
+.ag-barra .garantido { background: var(--cor); }
+.ag-barra .sem-prazo { background: color-mix(in srgb, var(--cor) 40%, transparent); }
+.ag-contrato > span:first-child { gap: 4px; }
+.ag-itens { display: grid; gap: 6px; margin: 6px 0 2px; padding: 0; list-style: none; }
+.ag-itens li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; font-size: 13.5px; }
+.ag-itens b { font-variant-numeric: tabular-nums; text-align: right; }
+.ag-itens small { color: var(--suave); font-weight: 400; }
+.pilula.ag-tipo { background: var(--tom-2); color: var(--tinta); font-size: 11.5px; }
+.ag-obs { padding: 6px 10px; border-radius: 8px; background: var(--tom); white-space: pre-wrap; }
+@media (max-width: 760px) {
+  .ag-previsao-numeros { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ag-previsao-barras { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .ag-itens li { grid-template-columns: 1fr; }
+  .ag-itens b { text-align: left; }
+}

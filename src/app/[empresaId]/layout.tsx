@@ -14,6 +14,11 @@ import { ehDemo } from "@/lib/demo";
 import { iniciais, tomDe } from "@/componentes/formato";
 import { sair } from "../acoes";
 import { contarNovidadesDoCliente } from "@/lib/servidor/solicitacoes";
+import { and, asc, eq } from "drizzle-orm";
+import { empresaUsuarios, empresas } from "@/db/schema";
+import { pacoteDe } from "@/pacotes/catalogo";
+import { BotaoTema } from "@/componentes/BotaoTema";
+import { TrocaEmpresa } from "@/componentes/TrocaEmpresa";
 import { enviarOpiniao } from "./opiniao-acoes";
 
 export default async function LayoutEmpresa({ children, params }: { children: React.ReactNode; params: Promise<{ empresaId: string }> }) {
@@ -21,12 +26,21 @@ export default async function LayoutEmpresa({ children, params }: { children: Re
   const { empresa, papel, comoAdmin, modulos, usuario, config } = await exigirAcesso(empresaId);
   const db = obterDb();
   const temWhatsapp = modulos.has("whatsapp");
-  const [aConferir, atendimento, respostasNovas] = await Promise.all([
+  const [aConferir, atendimento, respostasNovas, minhas] = await Promise.all([
     pode(papel, "conferir") ? contarParaConferir(db, empresaId) : 0,
     temWhatsapp && pode(papel, "lancar") ? resumoDaLoja(db, empresaId) : null,
     // Respostas da equipe Urutau que ainda não foram vistas (aba Solicitações).
     comoAdmin ? 0 : contarNovidadesDoCliente(db, empresaId).catch(() => 0),
+    // Empresas de que a pessoa é membro, para trocar sem voltar à lista.
+    db
+      .select({ id: empresas.id, nome: empresas.nome, perfil: empresas.perfil })
+      .from(empresaUsuarios)
+      .innerJoin(empresas, eq(empresas.id, empresaUsuarios.empresaId))
+      .where(and(eq(empresaUsuarios.usuarioId, usuario.id)))
+      .orderBy(asc(empresas.nome)),
   ]);
+  const naLista = (e: { id: string; nome: string; perfil: typeof empresa.perfil }) => ({ id: e.id, nome: e.nome, ramo: pacoteDe(e.perfil).nome, cor: corDoPerfil(e.perfil).cor });
+  const troca = <TrocaEmpresa atual={naLista(empresa)} outras={minhas.filter((e) => e.id !== empresaId).map(naLista)} />;
   const esperando = atendimento ? atendimento.aprovar + atendimento.comEquipe + atendimento.naoLidas : 0;
   const base = `/${empresaId}`;
   const itens: ItemMenu[] = montarMenu({ perfil: empresa.perfil, papel, modulos, config }).map((i) => ({
@@ -45,10 +59,7 @@ export default async function LayoutEmpresa({ children, params }: { children: Re
   return (
     <div className="app" style={{ "--cor": marca.cor, "--cor-clara": marca.clara } as React.CSSProperties}>
       <aside className="lado">
-        <Link className="marca" href="/">
-          <span className="marca-sinal">{empresa.nome[0]}</span>
-          <span>{empresa.nome}</span>
-        </Link>
+        {troca}
         <Menu itens={itens} selos={{ [`${base}/whatsapp`]: esperando, [`${base}/vendas`]: aConferir, [`${base}/solicitacoes`]: respostasNovas }} />
         <div className="lado-pe">
           <nav className="lado-atalhos" aria-label="Conta">
@@ -60,6 +71,7 @@ export default async function LayoutEmpresa({ children, params }: { children: Re
             <Link href={`${base}/solicitacoes`}>
               <Icone nome="ajuda" /> Ajuda e suporte
             </Link>
+            <BotaoTema />
           </nav>
           {comoAdmin && <p className="aviso-equipe">Você está vendo como equipe Urutau.</p>}
           <div className="pessoa">
@@ -82,6 +94,10 @@ export default async function LayoutEmpresa({ children, params }: { children: Re
         </div>
       </aside>
       <main className="tela">
+        <div className="barra-movel">
+          {troca}
+          <BotaoTema className="so-icone" />
+        </div>
         {visitante && (
           <p className="faixa-demo">
             <span>

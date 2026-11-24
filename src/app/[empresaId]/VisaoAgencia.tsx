@@ -3,7 +3,8 @@ import { obterDb } from "@/db";
 import type { Empresa } from "@/db/schema";
 import { NOME_CATEGORIA_CUSTO } from "@/lib/agencia";
 import { type Mes, hoje, mesAtual, nomeDoMes, somarMeses } from "@/lib/datas";
-import { impostoAgencia, painelAgencia } from "@/lib/servidor/agencia";
+import { impostoAgencia, painelAgencia, previsaoAgencia } from "@/lib/servidor/agencia";
+import { urlCentral } from "@/lib/ambiente";
 import { Icone } from "@/componentes/Icone";
 import { porcento, reais } from "@/componentes/formato";
 import { Contador, Entrada, GraficoMeses } from "@/componentes/vivos";
@@ -60,6 +61,9 @@ export async function VisaoAgencia({ empresa, mes, ligada }: { empresa: Empresa;
             </Link>
           )}
         </nav>
+        <a className="botao" href={`${urlCentral()}/admin/clientes/novo`} target="_blank" rel="noreferrer">
+          + Novo contrato
+        </a>
       </div>
     </header>
   );
@@ -78,7 +82,8 @@ export async function VisaoAgencia({ empresa, mes, ligada }: { empresa: Empresa;
     );
 
   const db = obterDb();
-  const [p, { imposto }] = await Promise.all([painelAgencia(db, mes, hoje()), impostoAgencia(db, empresa, mes)]);
+  const [p, { imposto }, previsao] = await Promise.all([painelAgencia(db, mes, hoje()), impostoAgencia(db, empresa, mes), previsaoAgencia(db, somarMeses(atual, 1), hoje(), 12)]);
+  const maiorMes = Math.max(1, ...previsao.porMes.map((m) => m.total));
   const r = p.recorrencia;
   const atrasadoTotal = p.atrasadas.reduce((s, a) => s + a.valor, 0);
   const recebidoPct = p.faturado ? Math.round((p.recebido / p.faturado) * 100) : 0;
@@ -204,6 +209,45 @@ export async function VisaoAgencia({ empresa, mes, ligada }: { empresa: Empresa;
             titulo="Últimos 12 meses"
             pontos={p.serie.map((m) => ({ rotulo: rotuloMes(m.mes), faturamento: m.faturado, despesas: m.custos, lucro: m.margem }))}
           />
+        </section>
+
+        <section className="cartao ag-previsao" aria-labelledby="t-previsao">
+          <header className="cartao-topo">
+            <h2 id="t-previsao">Receita contratada nos próximos 12 meses</h2>
+            <Link className="link" href={`${base}/carteira`}>
+              Contratos <Icone nome="seta" />
+            </Link>
+          </header>
+          <dl className="ag-previsao-numeros">
+            <div>
+              <dt>Total previsto</dt>
+              <dd>{reais(previsao.total)}</dd>
+            </div>
+            <div>
+              <dt>Garantido em contrato</dt>
+              <dd>{reais(previsao.garantido)}</dd>
+            </div>
+            <div>
+              <dt>Sem prazo</dt>
+              <dd>{reais(previsao.semPrazo)}</dd>
+            </div>
+            <div>
+              <dt>Em aberto hoje</dt>
+              <dd className={previsao.atrasado ? "ruim" : ""}>{reais(previsao.emAberto)}</dd>
+            </div>
+          </dl>
+          <ol className="ag-previsao-barras" aria-label="Previsão mês a mês">
+            {previsao.porMes.map((m) => (
+              <li key={m.mes} title={`${nomeDoMes(m.mes)}: ${reais(m.total)}, sendo ${reais(m.garantido)} garantido`}>
+                <span className="ag-barra" aria-hidden>
+                  <span className="sem-prazo" style={{ height: `${(m.semPrazo / maiorMes) * 100}%` }} />
+                  <span className="garantido" style={{ height: `${(m.garantido / maiorMes) * 100}%` }} />
+                </span>
+                <small>{rotuloMes(m.mes)}</small>
+              </li>
+            ))}
+          </ol>
+          <p className="nota">Cor cheia: garantido por contrato com prazo (ex.: 12 meses). Cor clara: contrato sem prazo. Promoção, desconto e fim de contrato já entram na conta.</p>
         </section>
 
         <section className="cartao ag-custos">

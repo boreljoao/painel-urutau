@@ -7,6 +7,7 @@ import { cobrancasAgencia } from "@/lib/servidor/agencia";
 import { exigirAgencia } from "@/servidor/agencia";
 import { Icone } from "@/componentes/Icone";
 import { reais } from "@/componentes/formato";
+import { urlCentral } from "@/lib/ambiente";
 
 export const metadata = { title: "Cobranças" };
 export const dynamic = "force-dynamic";
@@ -33,7 +34,7 @@ export default async function Cobrancas({ params, searchParams }: { params: Prom
       <header className="agenda2-topo">
         <div>
           <h1>Cobranças</h1>
-          <p>Lidas da Central. Para dar baixa num pagamento, use Central → Receita.</p>
+          <p>Só conta como recebida depois do ok: o botão Recebido abre a Central para dar baixa, e aí entram a receita e as comissões.</p>
         </div>
       </header>
 
@@ -108,6 +109,11 @@ export default async function Cobrancas({ params, searchParams }: { params: Prom
                       </span>
                     </td>
                     <td className="locacao-acoes">
+                      {(c.situacao === "atrasada" || c.situacao === "a_vencer") && (
+                        <a className="botao-pequeno" href={`${urlCentral()}/admin/receita?mes=${c.competencia.slice(0, 7)}`} target="_blank" rel="noreferrer" title="Dar baixa na Central: aí a receita conta e as comissões são geradas">
+                          <Icone nome="check" /> Recebido
+                        </a>
+                      )}
                       {c.situacao === "atrasada" && c.telefone && (
                         <a
                           className="botao-pequeno botao-pequeno-apagado"
