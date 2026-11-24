@@ -4543,3 +4543,69 @@ ul.lista-escolha,
 @media (prefers-reduced-motion: reduce) {
   .ag-servico-barra span { transition: none; }
 }
+
+/* ─── Solicitações, ajuda e suporte ──────────────────────────────────────── */
+.solicitacoes { display: grid; gap: 16px; }
+.solicitacoes .agenda2-topo h1 { overflow-wrap: anywhere; }
+.pilula.sol-st-nova { background: #fff4e0; color: #b45309; }
+.pilula.sol-st-andamento { background: #e8f0fe; color: #1d4ed8; }
+.pilula.sol-st-voce { background: #fdecea; color: var(--ruim); }
+.pilula.sol-st-feita { background: #e6f5ec; color: #18794a; }
+.pilula.sol-st-fechada { background: var(--tom-2); color: var(--suave); }
+.sol-lista { display: grid; margin: 0; padding: 0; list-style: none; }
+.sol-linha { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto 18px; align-items: center; gap: 12px; padding: 12px 4px; border-bottom: 1px solid var(--linha); color: var(--tinta); }
+.sol-lista li:last-child .sol-linha { border-bottom: 0; }
+.sol-linha .ic { width: 16px; height: 16px; color: var(--suave); }
+.sol-num { color: var(--suave); font-size: 13px; font-variant-numeric: tabular-nums; }
+.sol-titulo { display: grid; gap: 2px; min-width: 0; }
+.sol-titulo strong { display: flex; align-items: center; gap: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sol-titulo small { color: var(--suave); font-size: 12.5px; }
+.sol-ponto { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--cor); }
+.sol-form { display: grid; gap: 16px; }
+.sol-tipos { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; margin: 0; padding: 0; border: 0; }
+.sol-tipos legend { margin-bottom: 8px; font-weight: 600; font-size: 14px; }
+.sol-tipo { display: flex; gap: 10px; align-items: flex-start; padding: 12px; border: 1.5px solid var(--linha); border-radius: 12px; cursor: pointer; transition: border-color 160ms ease, background-color 160ms ease; }
+.sol-tipo:has(input:checked) { border-color: var(--cor); background: var(--clara, var(--tom)); }
+.sol-tipo input { margin-top: 3px; accent-color: var(--cor); }
+.sol-tipo span { display: grid; gap: 2px; }
+.sol-tipo small { color: var(--suave); font-size: 12.5px; line-height: 1.35; }
+.sol-campo { display: grid; gap: 6px; font-weight: 600; font-size: 14px; }
+.sol-campo input, .sol-campo textarea { width: 100%; padding: 12px 14px; border: 1.5px solid var(--linha); border-radius: 12px; background: var(--superficie); font: inherit; font-weight: 400; font-size: 16px; resize: vertical; }
+.sol-campo input:focus-visible, .sol-campo textarea:focus-visible { outline: none; border-color: var(--tinta); }
+.sol-anexos { display: grid; gap: 8px; justify-items: start; }
+.sol-anexos ul { display: grid; gap: 6px; width: 100%; margin: 0; padding: 0; list-style: none; }
+.sol-anexos li { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 10px; background: var(--tom); font-size: 13.5px; }
+.sol-anexos li span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sol-anexos li small { color: var(--suave); }
+.sol-anexos .ic { width: 16px; height: 16px; flex: none; }
+.sol-anexar { cursor: pointer; }
+.sol-anexar.desligado { opacity: 0.5; pointer-events: none; }
+.sol-aviso { display: flex; gap: 8px; align-items: flex-start; padding: 12px 16px; border-color: #cde8d6; background: #f1faf4; font-size: 14px; }
+.sol-aviso .ic { flex: none; width: 18px; height: 18px; color: #18794a; }
+.sol-explica { margin: -4px 0 0; }
+.sol-texto { margin: 6px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 15px; line-height: 1.5; }
+.sol-pedido .nota, .sol-msg .nota { margin: 0; font-size: 12.5px; }
+.sol-conversa { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.sol-msg { max-width: 640px; padding: 12px 16px; border: 1px solid var(--linha); border-radius: 14px; background: var(--superficie); }
+.sol-msg.do-cliente { justify-self: end; background: var(--tom); }
+.sol-msg.da-equipe { justify-self: start; }
+.sol-msg.nova { border-color: var(--cor); box-shadow: 0 0 0 2px color-mix(in srgb, var(--cor) 15%, transparent); }
+.sol-sistema { justify-self: center; padding: 4px 10px; border-radius: 999px; background: var(--tom-2); color: var(--suave); font-size: 12.5px; white-space: pre-wrap; text-align: center; }
+.sol-sistema.nova { color: var(--tinta); font-weight: 600; }
+.sol-arquivos { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0; padding: 0; list-style: none; }
+.sol-arquivos a { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 10px; background: var(--tom-2); color: var(--tinta); font-size: 13px; }
+.sol-arquivos .ic { width: 15px; height: 15px; }
+.sol-arquivos small { color: var(--suave); }
+.sol-responder { display: grid; gap: 10px; }
+.sol-responder.esperando .sol-campo { color: var(--ruim); }
+.sol-responder .botao { justify-self: end; }
+.sol-whatsapp { text-align: center; }
+@media (max-width: 760px) {
+  .sol-linha { grid-template-columns: 40px minmax(0, 1fr) 18px; }
+  .sol-linha .pilula { grid-column: 2; justify-self: start; }
+  .sol-msg { max-width: 100%; }
+  .sol-responder .botao { justify-self: stretch; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sol-tipo { transition: none; }
+}

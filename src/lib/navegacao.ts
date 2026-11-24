@@ -76,6 +76,8 @@ export function itensDoRamo({ perfil, papel, modulos }: Omit<Entrada, "config">)
     podeVer("ver_painel") && { id: "financeiro", rota: "financeiro", nome: "Financeiro", icone: "financeiro", secao: "gestao", foraDaBarra: temAgenda },
     podeVer("ver_painel") && { id: "impostos", rota: "financeiro#impostos", nome: "Impostos", icone: "documento", secao: "gestao", doNegocio: true },
     podeVer("lancar") && { id: "instagram", rota: "instagram", nome: "Instagram", icone: "instagram", secao: "divulgacao", doNegocio: true },
+    // Pedidos à equipe Urutau (nova aba, melhoria, suporte): todo membro da empresa pode abrir.
+    { id: "solicitacoes", rota: "solicitacoes", nome: "Solicitações", icone: "ajuda", secao: "gestao", foraDaBarra: true },
   ];
   const lista = itens.filter((i): i is ItemNav => !!i);
   // Agência: receitas, clientes e impostos vêm da Central (abas do pacote). As telas do núcleo, que

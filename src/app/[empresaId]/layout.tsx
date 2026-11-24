@@ -13,6 +13,7 @@ import { Opiniao } from "@/componentes/Opiniao";
 import { ehDemo } from "@/lib/demo";
 import { iniciais, tomDe } from "@/componentes/formato";
 import { sair } from "../acoes";
+import { contarNovidadesDoCliente } from "@/lib/servidor/solicitacoes";
 import { enviarOpiniao } from "./opiniao-acoes";
 
 export default async function LayoutEmpresa({ children, params }: { children: React.ReactNode; params: Promise<{ empresaId: string }> }) {
@@ -20,9 +21,11 @@ export default async function LayoutEmpresa({ children, params }: { children: Re
   const { empresa, papel, comoAdmin, modulos, usuario, config } = await exigirAcesso(empresaId);
   const db = obterDb();
   const temWhatsapp = modulos.has("whatsapp");
-  const [aConferir, atendimento] = await Promise.all([
+  const [aConferir, atendimento, respostasNovas] = await Promise.all([
     pode(papel, "conferir") ? contarParaConferir(db, empresaId) : 0,
     temWhatsapp && pode(papel, "lancar") ? resumoDaLoja(db, empresaId) : null,
+    // Respostas da equipe Urutau que ainda não foram vistas (aba Solicitações).
+    comoAdmin ? 0 : contarNovidadesDoCliente(db, empresaId).catch(() => 0),
   ]);
   const esperando = atendimento ? atendimento.aprovar + atendimento.comEquipe + atendimento.naoLidas : 0;
   const base = `/${empresaId}`;
@@ -36,7 +39,6 @@ export default async function LayoutEmpresa({ children, params }: { children: Re
     naBarra: i.naBarra,
     foraDaBarra: i.foraDaBarra,
   }));
-  const ajuda = `https://wa.me/5521993689481?text=${encodeURIComponent(`Oi! Preciso de ajuda com o painel da ${empresa.nome}.`)}`;
   const marca = corDoPerfil(empresa.perfil);
   const visitante = ehDemo(usuario.email);
 
@@ -47,7 +49,7 @@ export default async function LayoutEmpresa({ children, params }: { children: Re
           <span className="marca-sinal">{empresa.nome[0]}</span>
           <span>{empresa.nome}</span>
         </Link>
-        <Menu itens={itens} selos={{ [`${base}/whatsapp`]: esperando, [`${base}/vendas`]: aConferir }} />
+        <Menu itens={itens} selos={{ [`${base}/whatsapp`]: esperando, [`${base}/vendas`]: aConferir, [`${base}/solicitacoes`]: respostasNovas }} />
         <div className="lado-pe">
           <nav className="lado-atalhos" aria-label="Conta">
             {pode(papel, "gerenciar") && (
@@ -55,9 +57,9 @@ export default async function LayoutEmpresa({ children, params }: { children: Re
                 <Icone nome="ajustes" /> Seu pacote
               </Link>
             )}
-            <a href={ajuda} target="_blank" rel="noreferrer">
+            <Link href={`${base}/solicitacoes`}>
               <Icone nome="ajuda" /> Ajuda e suporte
-            </a>
+            </Link>
           </nav>
           {comoAdmin && <p className="aviso-equipe">Você está vendo como equipe Urutau.</p>}
           <div className="pessoa">
