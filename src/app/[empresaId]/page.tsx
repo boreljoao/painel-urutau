@@ -409,7 +409,7 @@ export default async function VisaoGeral({
             <h2>
               {vazia
                 ? "Primeiros passos"
-                : `Faltam ${plural(faltam, "passo", "passos")} para o painel ficar completo`}
+                : `${faltam === 1 ? "Falta" : "Faltam"} ${plural(faltam, "passo", "passos")} para o painel ficar completo`}
             </h2>
             {vazia && (
               <p className="nota">

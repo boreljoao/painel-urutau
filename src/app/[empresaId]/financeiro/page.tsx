@@ -100,6 +100,9 @@ export default async function Financeiro({ params, searchParams }: { params: Pro
           <a className="botao-claro" href={`/${empresaId}/exportar?tipo=despesas&mes=${mes}`}>
             Exportar CSV
           </a>
+          <a className="botao-claro" href={mes === atual ? `/${empresaId}/relatorio` : `/${empresaId}/relatorio?mes=${mes}`}>
+            Relatório PDF
+          </a>
           <BotaoLancar empresaId={empresaId} inicial="despesa" />
         </div>
       </Topo>
@@ -224,7 +227,10 @@ export default async function Financeiro({ params, searchParams }: { params: Pro
                 </li>
               ))}
               <li>
-                <span>Faturamento dos últimos 12 meses</span>
+                <span>
+                  {imposto.simples.rbt12.metodo === "soma_12" ? "Faturamento dos 12 meses anteriores" : "Faturamento de 12 meses (proporcional)"}
+                  {imposto.simples.rbt12.valor === 0 && <span className="nota"> · nenhum mês anterior lançado: vale a 1ª faixa</span>}
+                </span>
                 <strong>{reaisCurto(imposto.simples.rbt12.valor)}</strong>
               </li>
             </ul>
