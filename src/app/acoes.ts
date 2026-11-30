@@ -13,6 +13,10 @@ import { conferirSenha, encerrarSessao, hashSenha, iniciarSessao } from "@/lib/s
 import { errosPorCampo, formParaObjeto } from "@/lib/validacao";
 import { freio, freioPorIp } from "@/servidor/freio";
 
+/** Hash de uma senha que ninguém tem, calculado uma vez, para o login sem conta demorar o mesmo. */
+let falso: Promise<string> | null = null;
+const hashFalso = () => (falso ??= hashSenha(`sem-conta-${Math.random()}`));
+
 /** Mesmas contas do app urutau: quem é dono ou equipe de uma empresa entra aqui com a mesma senha. */
 export async function entrar(_: EstadoForm, fd: FormData): Promise<EstadoForm> {
   const valores = formParaObjeto(fd);
@@ -29,8 +33,13 @@ export async function entrar(_: EstadoForm, fd: FormData): Promise<EstadoForm> {
     console.error("Falha ao acessar o banco no login:", e);
     return { erros: { _: "Não deu para acessar os dados agora. Tente de novo em instantes." }, valores: { email } };
   }
-  // Mesma mensagem para e-mail inexistente e senha errada.
-  if (!u || !(await conferirSenha(u.senhaHash, senha))) {
+  // Mesma mensagem e mesmo tempo para e-mail inexistente e senha errada: sem conta, confere contra
+  // um hash qualquer, senão a resposta rápida diria quais e-mails têm conta.
+  if (!u) {
+    await conferirSenha(await hashFalso(), senha).catch(() => false);
+    return { erros: { _: "E-mail ou senha incorretos." }, valores: { email } };
+  }
+  if (!(await conferirSenha(u.senhaHash, senha))) {
     return { erros: { _: "E-mail ou senha incorretos." }, valores: { email } };
   }
   await iniciarSessao(u.id);
