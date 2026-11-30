@@ -16,7 +16,7 @@ export interface EmpresaDoMenu {
  * Troca de empresa sem voltar para a lista: mostra a atual e abre as outras de que a pessoa é
  * membro. Fecha sozinho ao trocar de tela.
  */
-export function TrocaEmpresa({ atual, outras }: { atual: EmpresaDoMenu; outras: EmpresaDoMenu[] }) {
+export function TrocaEmpresa({ atual, outras, lateral = false }: { atual: EmpresaDoMenu; outras: EmpresaDoMenu[]; lateral?: boolean }) {
   const ref = useRef<HTMLDetailsElement>(null);
   const caminho = usePathname();
   useEffect(() => {
@@ -40,12 +40,43 @@ export function TrocaEmpresa({ atual, outras }: { atual: EmpresaDoMenu; outras: 
       {e.nome[0]}
     </span>
   );
+  const nome = (e: EmpresaDoMenu) => (
+    <span>
+      {e.nome}
+      <small>{e.ramo}</small>
+    </span>
+  );
   if (!outras.length)
     return (
       <Link className="marca" href="/">
         {sinal(atual)}
-        <span>{atual.nome}</span>
+        {nome(atual)}
       </Link>
+    );
+  // Na lateral, com poucas empresas, as outras ficam à vista: trocar é um clique, sem abrir menu.
+  if (lateral && outras.length <= 3)
+    return (
+      <nav className="troca-fixa" aria-label="Suas empresas">
+        <span className="marca" aria-current="true">
+          {sinal(atual)}
+          {nome(atual)}
+        </span>
+        <div className="troca-fixa-outras">
+          {outras.map((e) => (
+            <Link key={e.id} href={`/${e.id}`} title={`Ir para ${e.nome} (${e.ramo})`}>
+              {sinal(e)}
+              {nome(e)}
+              <Icone nome="seta" />
+            </Link>
+          ))}
+          <Link href="/nova-empresa" className="troca-nova">
+            <span className="marca-sinal troca-mais" aria-hidden>
+              +
+            </span>
+            <span>Criar outra empresa</span>
+          </Link>
+        </div>
+      </nav>
     );
   return (
     <details ref={ref} className="troca-empresa">
@@ -70,6 +101,12 @@ export function TrocaEmpresa({ atual, outras }: { atual: EmpresaDoMenu; outras: 
             </span>
           </Link>
         ))}
+        <Link href="/nova-empresa" className="troca-todas" role="menuitem">
+          <span className="marca-sinal troca-mais" aria-hidden>
+            +
+          </span>
+          Criar outra empresa
+        </Link>
         <Link href="/" className="troca-todas" role="menuitem">
           <Icone nome="seta" /> Ver todas
         </Link>

@@ -5,10 +5,17 @@ import { useEffect, useState } from "react";
 /** Modo claro ou escuro, guardado neste aparelho. O script do layout aplica antes de a tela aparecer. */
 export function BotaoTema({ className = "" }: { className?: string }) {
   const [escuro, setEscuro] = useState(false);
-  useEffect(() => setEscuro(document.documentElement.dataset.tema === "escuro"), []);
+  // Há dois botões (lateral e barra do celular): os dois acompanham o tema da página.
+  useEffect(() => {
+    const raiz = document.documentElement;
+    const ler = () => setEscuro(raiz.dataset.tema === "escuro");
+    ler();
+    const obs = new MutationObserver(ler);
+    obs.observe(raiz, { attributes: true, attributeFilter: ["data-tema"] });
+    return () => obs.disconnect();
+  }, []);
   const trocar = () => {
     const novo = !escuro;
-    setEscuro(novo);
     if (novo) document.documentElement.dataset.tema = "escuro";
     else delete document.documentElement.dataset.tema;
     try {

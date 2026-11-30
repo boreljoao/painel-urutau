@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import { useRouter } from "next/navigation";
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import type { Perfil } from "@/db/schema";
 import { NOME_SECAO, itensDoRamo, telaInicialPadrao } from "@/lib/navegacao";
 import { PERFIS } from "@/lib/perfis";
@@ -11,7 +11,7 @@ import { type PedidoPainel, type Sugestao, criarPainel, sugerirPacote } from "./
 import { agendaDoPacote, pacoteDe } from "./catalogo";
 
 /** As áreas que a pessoa reconhece; cada uma vira um pacote (e, na saúde, uma especialidade). */
-const AREAS: { id: string; nome: string; perfil: Perfil | null; especialidade?: string }[] = [
+export const AREAS: { id: string; nome: string; perfil: Perfil | null; especialidade?: string }[] = [
   { id: "psicologia", nome: "Psicologia", perfil: "consultorio", especialidade: "psicologia" },
   { id: "odontologia", nome: "Odontologia", perfil: "consultorio", especialidade: "odontologia" },
   { id: "saude", nome: "Clínica ou outra área da saúde", perfil: "consultorio", especialidade: "outra" },
@@ -27,15 +27,28 @@ const AREAS: { id: string; nome: string; perfil: Perfil | null; especialidade?: 
 const PASSOS = ["Seu negócio", "Revisar painel", "Ativar"];
 const surgir = { initial: { opacity: 0, y: 12 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0, y: -8 }, transition: { duration: 0.28, ease: [0.23, 1, 0.32, 1] as const } };
 
-export function CriarPainel() {
+/** O que a apresentação já perguntou: o formulário começa preenchido e a prévia sai sozinha. */
+export interface RespostasPainel {
+  nome: string;
+  area: string;
+  descricao: string;
+  primeiro: "agenda" | "inicio";
+  regime: PedidoPainel["regime"];
+  cidade: string;
+  uf: string;
+  /** Rótulos do que a pessoa quer resolver primeiro, para mostrar na prévia. */
+  objetivos: string[];
+}
+
+export function CriarPainel({ inicial }: { inicial?: RespostasPainel } = {}) {
   const router = useRouter();
-  const [nome, setNome] = useState("");
-  const [area, setArea] = useState("psicologia");
-  const [descricao, setDescricao] = useState("");
-  const [primeiro, setPrimeiro] = useState<"agenda" | "inicio">("agenda");
-  const [regime, setRegime] = useState<PedidoPainel["regime"]>("nao_sei");
-  const [cidade, setCidade] = useState("");
-  const [uf, setUf] = useState("");
+  const [nome, setNome] = useState(inicial?.nome ?? "");
+  const [area, setArea] = useState(inicial?.area ?? "psicologia");
+  const [descricao, setDescricao] = useState(inicial?.descricao ?? "");
+  const [primeiro, setPrimeiro] = useState<"agenda" | "inicio">(inicial?.primeiro ?? "agenda");
+  const [regime, setRegime] = useState<PedidoPainel["regime"]>(inicial?.regime ?? "nao_sei");
+  const [cidade, setCidade] = useState(inicial?.cidade ?? "");
+  const [uf, setUf] = useState(inicial?.uf ?? "");
   const [previa, setPrevia] = useState<{ perfil: Perfil; especialidade: string | null; sugestao?: Sugestao } | null>(null);
   const [ocultos, setOcultos] = useState<Set<string>>(new Set());
   const [erro, setErro] = useState<string>();
@@ -59,6 +72,16 @@ export function CriarPainel() {
       setOcultos(new Set());
       setPrevia({ perfil, especialidade: escolhida.especialidade ?? null, sugestao });
     });
+
+  // Vindo da apresentação: monta a prévia uma vez, sem a pessoa tocar em "Gerar".
+  const gerado = useRef(false);
+  useEffect(() => {
+    if (inicial && !gerado.current) {
+      gerado.current = true;
+      gerar();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const p = previa ? pacoteDe(previa.perfil) : null;
   const cfgAgenda = previa ? agendaDoPacote(previa.perfil, previa.especialidade)?.cfg : null;
@@ -193,6 +216,15 @@ export function CriarPainel() {
             ) : (
               <motion.div key={`${previa.perfil}-${previa.especialidade}-${telaInicial}`} className="cp-sugestao" {...surgir}>
                 {previa.sugestao && <p className="nota cp-motivo">{previa.sugestao.motivo}</p>}
+                {inicial && inicial.objetivos.length > 0 && (
+                  <div className="cp-item">
+                    <span className="cp-item-ic">
+                      <Icone nome="check" />
+                    </span>
+                    <strong>Você quer resolver</strong>
+                    <span>{inicial.objetivos.join(" · ")}</span>
+                  </div>
+                )}
                 <div className="cp-item">
                   <span className="cp-item-ic">
                     <Icone nome="inicio" />

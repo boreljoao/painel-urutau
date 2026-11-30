@@ -40,7 +40,8 @@ export default async function LayoutEmpresa({ children, params }: { children: Re
       .orderBy(asc(empresas.nome)),
   ]);
   const naLista = (e: { id: string; nome: string; perfil: typeof empresa.perfil }) => ({ id: e.id, nome: e.nome, ramo: pacoteDe(e.perfil).nome, cor: corDoPerfil(e.perfil).cor });
-  const troca = <TrocaEmpresa atual={naLista(empresa)} outras={minhas.filter((e) => e.id !== empresaId).map(naLista)} />;
+  const outrasEmpresas = minhas.filter((e) => e.id !== empresaId).map(naLista);
+  const troca = <TrocaEmpresa atual={naLista(empresa)} outras={outrasEmpresas} />;
   const esperando = atendimento ? atendimento.aprovar + atendimento.comEquipe + atendimento.naoLidas : 0;
   const base = `/${empresaId}`;
   const itens: ItemMenu[] = montarMenu({ perfil: empresa.perfil, papel, modulos, config }).map((i) => ({
@@ -59,7 +60,7 @@ export default async function LayoutEmpresa({ children, params }: { children: Re
   return (
     <div className="app" style={{ "--cor": marca.cor, "--cor-clara": marca.clara } as React.CSSProperties}>
       <aside className="lado">
-        {troca}
+        <TrocaEmpresa atual={naLista(empresa)} outras={outrasEmpresas} lateral />
         <Menu itens={itens} selos={{ [`${base}/whatsapp`]: esperando, [`${base}/vendas`]: aConferir, [`${base}/solicitacoes`]: respostasNovas }} />
         <div className="lado-pe">
           <nav className="lado-atalhos" aria-label="Conta">
