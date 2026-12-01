@@ -1,7 +1,7 @@
 {
  "db/index.ts": "54a89e44e306eec8f39a06b6683a1a932462eabc9e80450e27f1ee4757f15576",
  "db/padroes.ts": "242040983bf7eaa1ee20a76368f96779ff1d7438be2ea564564c426973d71bb5",
- "db/schema.ts": "c2a78f3c7055e32e2abb62c698f1dfd98c88906b91608c17181ee930da2b72c2",
+ "db/schema.ts": "e8e9097b83b316852eafad4e7a2a2d729af5c83392f06ee90dd44fca3ef622af",
  "lib/agencia.ts": "82f63eafc2f3919e932b28e66f187c36b02df5f394b4362d4d05a0d01a8625c5",
  "lib/atendimento.ts": "a0ebd6d6b117821913696978c10d961ee34b40d1e11f9040dd4ed5ca49575308",
  "lib/calculos/dividas.ts": "6a0cc5f231ccfad937d4442c0030082ee05f2c33a5c724838c8758a9ba54ebbb",
@@ -58,6 +58,7 @@
  "lib/servidor/segredos.ts": "ced285d49073c241c85889e1066bb3ebb34050dc71d97c86f6518261e43b8536",
  "lib/servidor/solicitacoes.ts": "f2231649c63419d822abd46ab23184b6a3a2af4d900e117ea322ee640fca3119",
  "lib/servidor/tarefas.ts": "5f92a2d8f0b6a815c40d1fea0629a5c4c6f386932dc7ca40ee4fe33a5fc4582c",
+ "lib/servidor/token-senha.ts": "391e5723b261e034770ef146e642ece3b52fbc152f47745aa67db7536600a7fd",
  "lib/solicitacoes.ts": "7383ea62846e8fd9f65890a7c54b5d456802c2daee9e2c0d402f5d0e1460126b",
  "lib/textos-dividas.ts": "357e7159d71f6b5c73096eb84b9f641610e3eb628a25f4c41463aaf4201886cc",
  "lib/validacao.ts": "0f6a416b5250d7c2e4f1048eda79eed83819194cd1253449b25dc1bbcff05fe2"

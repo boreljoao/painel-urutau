@@ -10,8 +10,11 @@ import { ehDemo } from "@/lib/demo";
 import { modoDemo } from "@/lib/ambiente";
 import { VERSAO_TERMOS } from "@/lib/legal";
 import { conferirSenha, encerrarSessao, hashSenha, iniciarSessao } from "@/lib/servidor/auth";
+import { criarPedidoRecuperacao, redefinirSenha } from "@/servidor/recuperacao-senha";
 import { errosPorCampo, formParaObjeto } from "@/lib/validacao";
 import { freio, freioPorIp } from "@/servidor/freio";
+
+const AVISO_RECUPERAR = "Se existir uma conta com esse e-mail, enviamos um link para redefinir a senha. Olhe também o spam.";
 
 /** Hash de uma senha que ninguém tem, calculado uma vez, para o login sem conta demorar o mesmo. */
 let falso: Promise<string> | null = null;
@@ -49,6 +52,30 @@ export async function entrar(_: EstadoForm, fd: FormData): Promise<EstadoForm> {
 export async function sair() {
   await encerrarSessao();
   redirect("/entrar");
+}
+
+/** Pede o link de "esqueci minha senha". Responde sempre igual, exista a conta ou não. */
+export async function pedirRecuperacao(_: EstadoForm, fd: FormData): Promise<EstadoForm> {
+  const valores = formParaObjeto(fd);
+  const email = (valores.email ?? "").trim();
+  // Campo escondido contra robô: resposta igual à normal, sem mandar nada.
+  if (valores.site) return { ok: AVISO_RECUPERAR, valores: { email } };
+  await criarPedidoRecuperacao(email);
+  return { ok: AVISO_RECUPERAR, valores: { email } };
+}
+
+/** Define a nova senha a partir do token do link. */
+export async function redefinir(_: EstadoForm, fd: FormData): Promise<EstadoForm> {
+  const valores = formParaObjeto(fd);
+  const token = valores.token ?? "";
+  const senha = valores.senha ?? "";
+  const senha2 = valores.senha2 ?? "";
+  if (senha.length < 8) return { erros: { senha: "A senha precisa de pelo menos 8 caracteres" } };
+  if (senha.length > 200) return { erros: { senha: "Senha muito longa" } };
+  if (senha !== senha2) return { erros: { senha2: "As senhas não são iguais" } };
+  if (!(await redefinirSenha(token, senha)))
+    return { erros: { _: "Este link não vale mais (expirou ou já foi usado). Peça um novo em “Esqueci minha senha”." } };
+  redirect("/entrar?redefinida=1");
 }
 
 const esquemaCadastro = z.object({
