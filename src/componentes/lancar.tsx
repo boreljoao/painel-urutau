@@ -16,6 +16,10 @@ interface Opcoes {
   clientes: { id: string; nome: string }[];
   lancarVenda: AcaoForm;
   lancarDespesa: AcaoForm;
+  /** CRM: quem pode ser marcado como vendedor; sem lista, o campo não aparece. */
+  vendedores?: { id: string; nome: string }[];
+  /** O vendedor de quem está lançando (colaborador ligado a um vendedor). */
+  vendedorPadrao?: string | null;
 }
 
 /** O botão "Lançar" das telas: abre a janela com venda e despesa, grava e atualiza os números. */
@@ -100,7 +104,7 @@ export function useSalvar(acao: AcaoForm, salvo: (t: string, valores?: Record<st
 /** Valor do select que abre os campos de cliente novo (o servidor cria o cliente junto com a venda). */
 const CLIENTE_NOVO = "__novo";
 
-export function FormVenda({ hoje, fontes, clientes, lancarVenda, salvo, inicial, rotulo = "Salvar venda" }: Opcoes & { salvo: (t: string) => void; inicial?: Record<string, string>; rotulo?: string }) {
+export function FormVenda({ hoje, fontes, clientes, lancarVenda, salvo, inicial, rotulo = "Salvar venda", vendedores, vendedorPadrao }: Opcoes & { salvo: (t: string) => void; inicial?: Record<string, string>; rotulo?: string }) {
   const { erros, v, enviar, pendente, versao } = useSalvar(lancarVenda, salvo, inicial);
   const [status, setStatus] = useState(v.status ?? "recebido");
   const [cliente, setCliente] = useState(v.clienteId ?? "");
@@ -147,6 +151,18 @@ export function FormVenda({ hoje, fontes, clientes, lancarVenda, salvo, inicial,
       {status === "a_receber" && (
         <Campo rotulo="Quando vai receber" erro={erros.dataRecebimento}>
           <input name="dataRecebimento" type="date" defaultValue={v.dataRecebimento} min={hoje} required />
+        </Campo>
+      )}
+      {!!vendedores?.length && (
+        <Campo rotulo="Quem vendeu" erro={erros.vendedorId}>
+          <select name="vendedorId" defaultValue={v.vendedorId ?? vendedorPadrao ?? (vendedores.length === 1 ? vendedores[0].id : "")}>
+            <option value="">Ninguém / não sei</option>
+            {vendedores.map((x) => (
+              <option key={x.id} value={x.id}>
+                {x.nome}
+              </option>
+            ))}
+          </select>
         </Campo>
       )}
       <Campo rotulo="Cliente (opcional)" erro={erros.clienteId}>

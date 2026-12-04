@@ -4977,3 +4977,51 @@ ul.lista-escolha,
 :root[data-tema="escuro"] .pilula.sol-st-nova { background: #3d404a; color: #ddb290; }
 :root[data-tema="escuro"] .pilula.sol-st-voce { background: #3c3f4b; }
 :root[data-tema="escuro"] .sol-aviso .ic { color: #97c3ae; }
+
+/* ─── CRM: vendedores e metas ─────────────────────────────────────────────── */
+.vend-grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 16px;
+  margin-top: 16px;
+}
+.vend-cartao { gap: 10px; }
+.vend-cartao.inativo { opacity: 0.7; }
+.vend-cartao .grande { font-size: 30px; }
+.vend-pos { color: var(--apagado); font-weight: 600; margin-right: 2px; }
+.vend-barra {
+  height: 8px;
+  border-radius: 99px;
+  background: var(--tom-2);
+  overflow: hidden;
+}
+.vend-barra span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--cor);
+  transition: width 0.6s var(--ease);
+}
+.vend-barra span.batida { background: var(--bom); }
+.vend-meta .nota { margin: 6px 0 0; }
+.vend-meta .bom, .vend-cartao .bom { color: var(--bom); }
+.vend-numeros {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 16px;
+  margin: 4px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--linha);
+}
+.vend-numeros dt { color: var(--suave); font-size: 12.5px; font-weight: 600; }
+.vend-numeros dd { margin: 2px 0 0; font-weight: 650; font-variant-numeric: tabular-nums; }
+.vend-numeros dd small { color: var(--suave); font-weight: 500; }
+.vend-sem { margin-top: 16px; }
+.vend-sem p, .vend-vazio p { margin: 0; }
+.vend-vazio { max-width: 640px; }
+.funil-vendedores { margin: 0 0 14px; flex-wrap: wrap; }
+.funil-comeco { margin-bottom: 16px; max-width: 760px; }
+.funil-comeco p { margin: 0; color: var(--suave); }
+@media (prefers-reduced-motion: reduce) {
+  .vend-barra span { transition: none; }
+}

@@ -1,7 +1,7 @@
 {
  "db/index.ts": "54a89e44e306eec8f39a06b6683a1a932462eabc9e80450e27f1ee4757f15576",
  "db/padroes.ts": "242040983bf7eaa1ee20a76368f96779ff1d7438be2ea564564c426973d71bb5",
- "db/schema.ts": "e8e9097b83b316852eafad4e7a2a2d729af5c83392f06ee90dd44fca3ef622af",
+ "db/schema.ts": "67a712a09fcd159b74db0a3686693b7c79b0fda95b0e557ba19aa389a83310c5",
  "lib/agencia.ts": "82f63eafc2f3919e932b28e66f187c36b02df5f394b4362d4d05a0d01a8625c5",
  "lib/atendimento.ts": "a0ebd6d6b117821913696978c10d961ee34b40d1e11f9040dd4ed5ca49575308",
  "lib/calculos/dividas.ts": "6a0cc5f231ccfad937d4442c0030082ee05f2c33a5c724838c8758a9ba54ebbb",
@@ -49,8 +49,8 @@
  "lib/servidor/estoque.ts": "8b8a3a13a8f46c7748568b4ba26cb4f73de9510d65304b40dd5a6eb6551660b0",
  "lib/servidor/fiscal.ts": "fc450d332992ecdbcd552cd920dafd5f8c262523db47ab49ebe4a0c8db23ad10",
  "lib/servidor/folha.ts": "f0cc39d2c6f4baabb079fcdcb886c8c16eb3a43632e82bb036ebe5890f5ce730",
- "lib/servidor/imobiliaria.ts": "fc68bec8c5e50e21fdf68b1f318a5e4c67a8ddf147a16a500a6414ee3229ab9f",
- "lib/servidor/lancamentos.ts": "2969c45e1b3d94e7b1b1ac6292625418ac717424686d316986e2af2903207170",
+ "lib/servidor/imobiliaria.ts": "08d76c41c1c3d2dac3f08683fab78a4b49f9e640d0ca420981c15bfcb5508321",
+ "lib/servidor/lancamentos.ts": "7455d4af6b350ca3713420832193d0e30a6517df607ab3729a95b9655d654b1f",
  "lib/servidor/limites.ts": "3c5cbd5e2eb772e474fdb2927518b36623f5e62b912de8175d2c92228616e457",
  "lib/servidor/painel.ts": "d63d8b7ac7150108f0746e83a567321fba2e601586adf6e399d4671d820ca74f",
  "lib/servidor/parametros.ts": "60c7aa9b6583c434c3a48786fb2290f25d4ee4562e1cf8d09547cea28ce0f764",
@@ -59,6 +59,7 @@
  "lib/servidor/solicitacoes.ts": "f2231649c63419d822abd46ab23184b6a3a2af4d900e117ea322ee640fca3119",
  "lib/servidor/tarefas.ts": "5f92a2d8f0b6a815c40d1fea0629a5c4c6f386932dc7ca40ee4fe33a5fc4582c",
  "lib/servidor/token-senha.ts": "391e5723b261e034770ef146e642ece3b52fbc152f47745aa67db7536600a7fd",
+ "lib/servidor/vendedores.ts": "ad880bc5b425a4e3ad9d6f2d4ca26fc9b1fccedb19fa16fa32c8edafc7547372",
  "lib/solicitacoes.ts": "7383ea62846e8fd9f65890a7c54b5d456802c2daee9e2c0d402f5d0e1460126b",
  "lib/textos-dividas.ts": "357e7159d71f6b5c73096eb84b9f641610e3eb628a25f4c41463aaf4201886cc",
  "lib/validacao.ts": "0f6a416b5250d7c2e4f1048eda79eed83819194cd1253449b25dc1bbcff05fe2"

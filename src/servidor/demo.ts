@@ -2,7 +2,7 @@ import "server-only";
 import { randomBytes } from "node:crypto";
 import { and, eq, gte, inArray, sql } from "drizzle-orm";
 import { obterDb } from "@/db";
-import { type Perfil, agendamentos, categoriasDespesa, clientes, contatosClientes, despesas, negociosImoveis, empresaPainel, empresaUsuarios, empresas, fontesReceita, usuarios, veiculos, vendas } from "@/db/schema";
+import { type Perfil, agendamentos, categoriasDespesa, clientes, contatosClientes, despesas, negociosImoveis, empresaPainel, empresaUsuarios, empresas, fontesReceita, usuarios, veiculos, vendas, vendedores } from "@/db/schema";
 import { DOMINIO_DEMO, HORAS_DEMO } from "@/lib/demo";
 import { modoDemo } from "@/lib/ambiente";
 import { apagarDemosVencidas } from "@/lib/servidor/contas-demo";
@@ -11,6 +11,7 @@ import { hashSenha } from "@/lib/servidor/auth";
 import { agendaDoPacote } from "@/pacotes/catalogo";
 import { registrarVendaCaixa, salvarProduto } from "@/lib/servidor/estoque";
 import { alugueisDoMes, fecharNegocio, moverNegocio, mudarStatusImovel, receberAluguel, repassarAluguel, salvarContrato, salvarImovel, salvarNegocio } from "@/lib/servidor/imobiliaria";
+import { funilDoPerfil } from "@/pacotes/funil";
 import { montarEmpresa } from "./empresa-nova";
 
 type Forma = "pix" | "credito" | "debito" | "dinheiro" | "boleto" | "transferencia";
@@ -316,8 +317,116 @@ export async function criarDemo(perfil: Perfil): Promise<{ usuarioId: string; em
   }
   if (perfil === "varejo") await montarEstoqueDemo(empresaId, u.id);
   if (perfil === "revenda_veiculos") await montarPatioDemo(empresaId, u.id, fontes, vendasGravadas, hojeData);
-  if (perfil === "imobiliaria") await montarImobiliariaDemo(empresaId, u.id, listaClientes, hojeData);
+  // CRM: a equipe com meta e comissão, as vendas dos últimos meses com vendedor e um funil vivo.
+  const equipe = await montarEquipeDemo(empresaId, perfil);
+  if (perfil === "imobiliaria") await montarImobiliariaDemo(empresaId, u.id, listaClientes, hojeData, equipe);
+  else await montarFunilDemo(empresaId, u.id, perfil, x, listaClientes, equipe, hojeData);
   return { usuarioId: u.id, empresaId };
+}
+
+// ─── CRM da demonstração ─────────────────────────────────────────────────────
+
+/** Quem vende em cada ramo e a comissão (pcm). Na imobiliária são os corretores, sobre a comissão da imobiliária. */
+const EQUIPE_DEMO: Partial<Record<Perfil, { nomes: string[]; pcm: number }>> = {
+  imobiliaria: { nomes: ["Renata", "Marcelo", "Júlia"], pcm: 30_000 },
+  revenda_veiculos: { nomes: ["Wellington", "Bianca", "Diego"], pcm: 1_000 },
+  varejo: { nomes: ["Camila", "Lucas", "Bianca"], pcm: 3_000 },
+  servicos: { nomes: ["Zé Silva", "Diego"], pcm: 5_000 },
+  consultorio: { nomes: ["Ana Lima"], pcm: 0 },
+  alimentacao: { nomes: ["Clara", "Bruna"], pcm: 2_000 },
+  contabilidade: { nomes: ["Ribeiro", "Tatiana"], pcm: 5_000 },
+};
+
+/** Cria a equipe, com meta pouco acima do ritmo do mês passado, e põe vendedor nas vendas dos últimos 3 meses. */
+async function montarEquipeDemo(empresaId: string, perfil: Perfil): Promise<Map<string, string>> {
+  const def = EQUIPE_DEMO[perfil];
+  if (!def) return new Map();
+  const db = obterDb();
+  const atual = mesAtual();
+  const passado = somarMeses(atual, -1);
+  const [{ total }] = await db
+    .select({ total: sql<number>`coalesce(sum(${vendas.valorCentavos}), 0)::bigint`.mapWith(Number) })
+    .from(vendas)
+    .where(and(eq(vendas.empresaId, empresaId), gte(vendas.data, `${passado}-01`), sql`${vendas.data} < ${`${atual}-01`}::date`));
+  // Quem vende mais tem meta maior (o primeiro da lista é o "campeão").
+  const pesos = def.nomes.map((_, i) => 1 / (i + 1));
+  const soma = pesos.reduce((a, b) => a + b, 0);
+  const meta = (i: number) => (total ? Math.max(R(500), Math.round(((total * 1.12 * pesos[i]) / soma) / R(500)) * R(500)) : null);
+  const criados = await db
+    .insert(vendedores)
+    .values(def.nomes.map((nome, i) => ({ empresaId, nome, comissaoPcm: def.pcm, metaMesCentavos: meta(i) })))
+    .returning({ id: vendedores.id, nome: vendedores.nome });
+  const ids = criados.map((c) => c.id);
+  // Um random() por linha: power() puxa para o começo da lista, então o primeiro vende mais.
+  await db.execute(sql`
+    update vendas set vendedor_id = (${sql.raw(`array[${ids.map((i) => `'${i}'`).join(",")}]`)}::uuid[])[1 + floor(power(random(), 1.4) * ${ids.length})::int]
+    where empresa_id = ${empresaId} and data >= ${`${somarMeses(atual, -2)}-01`}::date and random() < 0.9`);
+  return new Map(criados.map((c) => [c.nome, c.id]));
+}
+
+/** O que os contatos do funil procuram, por ramo. */
+const PROCURAS_DEMO: Partial<Record<Perfil, string[]>> = {
+  varejo: ["Vestido para casamento, tamanho M", "Kit presente até R$ 200", "Calça jeans 40, quer parcelar", "Bolsa de couro caramelo", "Sandália para festa de 15 anos", "Peças para revender (atacado)"],
+  revenda_veiculos: ["SUV até R$ 90 mil, tem carro na troca", "Hatch econômico para rodar de aplicativo", "Picape diesel, financiamento", "Sedan automático até 2020", "Primeiro carro, entrada de R$ 10 mil", "Moto 160 cc para entregas"],
+  servicos: ["Instalar 2 ar-condicionados de 12 mil BTU", "Manutenção preventiva na loja", "Limpeza de 4 aparelhos split", "Trocar compressor da câmara fria", "Contrato mensal para escritório", "Instalação em apartamento novo"],
+  consultorio: ["Terapia para ansiedade, prefere à noite", "Acompanhamento para o filho de 9 anos", "Terapia de casal", "Voltar depois de 1 ano", "Atendimento on-line", "Pacote de 10 sessões"],
+  alimentacao: ["Bolo de 3 kg para aniversário infantil", "300 doces para casamento", "Kit festa para 20 pessoas", "Encomenda semanal para cafeteria", "Bolo de pote para revender", "Cesta de café da manhã"],
+  contabilidade: ["Passar de MEI para ME", "Trocar de contador, Simples Nacional", "Imposto de renda pessoa física", "Folha de 5 funcionários", "Regularizar empresa com atraso", "BPO financeiro"],
+};
+
+const PASSOS_DEMO: Record<string, string[]> = {
+  lead: ["Responder e entender o que precisa", "Ligar hoje à tarde", "Mandar fotos e preços"],
+  atendimento: ["Mandar opções", "Tirar dúvida sobre parcelamento", "Mandar áudio explicando"],
+  visita: ["Confirmar o combinado", "Mandar o orçamento por escrito", "Retornar com o preço"],
+  proposta: ["Cobrar resposta do orçamento", "Oferecer condição para fechar hoje", "Ligar para fechar"],
+};
+
+/** Um funil vivo para os ramos fora da imobiliária: abertos em todas as etapas, alguns fechados (viram venda) e perdidos. */
+async function montarFunilDemo(empresaId: string, usuarioId: string, perfil: Perfil, x: Exemplo, lista: { id: string; nome: string }[], equipe: Map<string, string>, hojeData: string) {
+  const procuras = PROCURAS_DEMO[perfil];
+  if (!procuras || !lista.length) return;
+  const db = obterDb();
+  const vocab = funilDoPerfil(perfil);
+  const vend = [...equipe.values()];
+  const faixas = Object.values(x.vendas).map((v) => v.valor);
+  const valor = () => {
+    const [a, b] = sortear(faixas);
+    return R(Math.round(entre(a, b) * (perfil === "revenda_veiculos" || perfil === "servicos" ? 1 : 2.5)));
+  };
+  const etapas = ["lead", "lead", "lead", "atendimento", "atendimento", "atendimento", "visita", "visita", "proposta", "proposta", "fechado", "fechado", "fechado", "fechado", "perdido", "perdido"] as const;
+  const clientesEmbaralhados = [...lista].sort(() => Math.random() - 0.5);
+  for (const [i, etapa] of etapas.entries()) {
+    const cliente = clientesEmbaralhados[i % clientesEmbaralhados.length];
+    const vendedorId = vend.length ? vend[Math.floor(Math.random() ** 1.3 * vend.length)] : null;
+    const v = valor();
+    const aberto = etapa !== "fechado" && etapa !== "perdido";
+    const id = await salvarNegocio(db, empresaId, usuarioId, null, {
+      clienteId: cliente.id,
+      imovelId: null,
+      tipo: "compra",
+      valorCentavos: v,
+      origem: sortear(vocab.origens.slice(0, -1)),
+      corretor: "",
+      vendedorId,
+      procura: procuras[i % procuras.length],
+      proximoPasso: aberto ? sortear(PASSOS_DEMO[etapa]) : "",
+      proximoEm: aberto ? somarDias(hojeData, Math.floor(entre(-2, 5))) : null,
+    });
+    const criadoHa = 3 + Math.floor(Math.random() * 22);
+    if (etapa === "fechado") {
+      const fechouHa = Math.floor(Math.random() * Math.min(criadoHa, 20));
+      await moverNegocio(db, empresaId, usuarioId, id, "proposta");
+      await fecharNegocio(db, empresaId, usuarioId, id, { valorCentavos: v, comissaoPcm: 0, data: somarDias(hojeData, -fechouHa), recebido: true, modo: "venda", formaPagamento: sortear(["pix", "credito", "debito"] as const) });
+    } else if (etapa === "perdido") await moverNegocio(db, empresaId, usuarioId, id, "perdido", sortear(vocab.motivosPerda.slice(0, -1)));
+    else if (etapa !== "lead") await moverNegocio(db, empresaId, usuarioId, id, etapa);
+    await db
+      .update(negociosImoveis)
+      .set({
+        criadoEm: sql`now() - make_interval(days => ${criadoHa})`,
+        etapaDesde: aberto ? sql`now() - make_interval(days => ${Math.floor(Math.random() * Math.min(criadoHa, 18))})` : sql`${negociosImoveis.etapaDesde}`,
+      })
+      .where(eq(negociosImoveis.id, id));
+  }
 }
 
 // Imóveis da demonstração: [código, título, tipo, finalidade, bairro, cidade, área, quartos, suítes, banheiros, vagas, venda, aluguel, condomínio, destaques, situação, dias na carteira, exclusivo, corretor]
@@ -371,7 +480,7 @@ const NEGOCIOS_DEMO: [number, string | null, "compra" | "locacao", "lead" | "ate
 ];
 
 /** A imobiliária de exemplo: carteira, contratos com aluguéis do mês, funil e visitas ligadas aos imóveis. */
-async function montarImobiliariaDemo(empresaId: string, usuarioId: string, lista: { id: string; nome: string }[], hojeData: string) {
+async function montarImobiliariaDemo(empresaId: string, usuarioId: string, lista: { id: string; nome: string }[], hojeData: string, equipe: Map<string, string>) {
   const db = obterDb();
   const cli = (i: number) => lista[i % lista.length].id;
   const ids = new Map<string, string>();
@@ -445,6 +554,7 @@ async function montarImobiliariaDemo(empresaId: string, usuarioId: string, lista
       valorCentavos: valor ? R(valor) : null,
       origem,
       corretor,
+      vendedorId: equipe.get(corretor) ?? null,
       procura,
       proximoPasso: passo,
       proximoEm: quando == null ? null : somarDias(hojeData, quando),
@@ -457,9 +567,9 @@ async function montarImobiliariaDemo(empresaId: string, usuarioId: string, lista
     .set({ etapaDesde: sql`now() - make_interval(days => (1 + floor(random() * 20))::int)` })
     .where(eq(negociosImoveis.empresaId, empresaId));
   // Dois fechamentos recentes: uma venda (comissão de 6%) e uma locação (primeiro aluguel).
-  const fechadoVenda = await salvarNegocio(db, empresaId, usuarioId, null, { clienteId: cli(26), imovelId: null, tipo: "compra", valorCentavos: R(560_000), origem: "Indicação", corretor: "Marcelo", procura: "Apartamento 2 quartos", proximoPasso: "", proximoEm: null });
+  const fechadoVenda = await salvarNegocio(db, empresaId, usuarioId, null, { clienteId: cli(26), imovelId: null, tipo: "compra", valorCentavos: R(560_000), origem: "Indicação", corretor: "Marcelo", vendedorId: equipe.get("Marcelo") ?? null, procura: "Apartamento 2 quartos", proximoPasso: "", proximoEm: null });
   await fecharNegocio(db, empresaId, usuarioId, fechadoVenda, { valorCentavos: R(560_000), comissaoPcm: 6_000, data: somarDias(hojeData, -4), recebido: false });
-  const fechadoLoc = await salvarNegocio(db, empresaId, usuarioId, null, { clienteId: cli(27), imovelId: null, tipo: "locacao", valorCentavos: R(2_400), origem: "Portal", corretor: "Júlia", procura: "Casa com quintal", proximoPasso: "", proximoEm: null });
+  const fechadoLoc = await salvarNegocio(db, empresaId, usuarioId, null, { clienteId: cli(27), imovelId: null, tipo: "locacao", valorCentavos: R(2_400), origem: "Portal", corretor: "Júlia", vendedorId: equipe.get("Júlia") ?? null, procura: "Casa com quintal", proximoPasso: "", proximoEm: null });
   await fecharNegocio(db, empresaId, usuarioId, fechadoLoc, { valorCentavos: R(2_400), comissaoPcm: 100_000, data: somarDias(hojeData, -9), recebido: true });
   // As visitas da agenda ganham imóvel (os disponíveis e reservados).
   const visitaveis = IMOVEIS_DEMO.filter((i) => i[15] !== "alugado").map((i) => ids.get(i[0])!);

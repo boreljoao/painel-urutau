@@ -28,6 +28,7 @@ interface OpcoesEdicao {
   aposExcluir: string;
   /** De onde a venda veio (caixa, agenda, pátio) e o que excluir faz com ela. */
   origem?: { aviso: string | null; textoExcluir: string };
+  vendedores?: { id: string; nome: string }[];
 }
 
 export function EditarLancamento(o: OpcoesEdicao) {
@@ -49,7 +50,7 @@ export function EditarLancamento(o: OpcoesEdicao) {
       router.replace(o.aposExcluir, { scroll: false });
     });
 
-  const base = { hoje: o.hoje, fontes: o.fontes, categorias: o.categorias, clientes: o.clientes, salvo: () => router.replace(o.aposSalvar, { scroll: false }) };
+  const base = { hoje: o.hoje, fontes: o.fontes, categorias: o.categorias, clientes: o.clientes, vendedores: o.vendedores, salvo: () => router.replace(o.aposSalvar, { scroll: false }) };
   const titulo = o.tipo === "venda" ? "Editar venda" : "Editar despesa";
 
   return (

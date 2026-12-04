@@ -2,6 +2,7 @@ import type { ItemMenuEmpresa, Modulo, Papel, Perfil } from "@/db/schema";
 import { type Acao, pode } from "@/lib/permissoes";
 import type { NomeIcone } from "@/componentes/Icone";
 import { pacoteDe } from "@/pacotes/catalogo";
+import { funilDoPerfil } from "@/pacotes/funil";
 
 /**
  * O menu do painel: o que cada ramo vê por padrão (seções Operação, Gestão e Divulgação) e o que a
@@ -57,6 +58,9 @@ export function itensDoRamo({ perfil, papel, modulos }: Omit<Entrada, "config">)
     podeVer("ver_clientes") && { id: "clientes", rota: "clientes", nome: pacote.vocab.clientes, icone: "clientes", secao: "operacao" },
     // Recuperar clientes: quem parou de comprar e uma mensagem pronta para a equipe revisar.
     podeVer("lancar") && { id: "recuperar", rota: "recuperar", nome: `${pacote.vocab.clientes} para chamar`, icone: "telefone", secao: "operacao" },
+    // CRM: o funil vale para todos os ramos (na imobiliária ele já vem nas abas do pacote).
+    !pacote.abas.some((a) => a.rota === "negocios") && podeVer("ver_clientes") && { id: "negocios", rota: "negocios", nome: funilDoPerfil(perfil).titulo, icone: "funil", secao: "operacao" },
+    podeVer("ver_clientes") && { id: "vendedores", rota: "vendedores", nome: `${funilDoPerfil(perfil).equipe} e metas`, icone: "pessoa", secao: "gestao", foraDaBarra: true },
     modulos.has("whatsapp") && podeVer("ver_clientes") && { id: "whatsapp", rota: "whatsapp", nome: "WhatsApp", icone: "whatsapp", secao: "operacao" },
     ...pacote.abas
       .filter((a) => perfil !== "consultorio" || a.rota !== "agenda")
@@ -83,12 +87,12 @@ export function itensDoRamo({ perfil, papel, modulos }: Omit<Entrada, "config">)
   // Agência: receitas, clientes e impostos vêm da Central (abas do pacote). As telas do núcleo, que
   // dependem de lançar vendas à mão, ficam fora do menu até a empresa ligar em Seu pacote.
   if (perfil === "agencia") {
-    const doNucleo = new Set(["vendas", "clientes", "recuperar", "financeiro", "impostos"]);
+    const doNucleo = new Set(["vendas", "clientes", "recuperar", "financeiro", "impostos", "negocios", "vendedores"]);
     return lista.map((i) => (doNucleo.has(i.id) ? { ...i, ocultoPadrao: true } : i));
   }
   if (perfil !== "consultorio") return lista;
   // Consultório: a rotina gira em torno da agenda. Menu enxuto, como a psicóloga usa no dia a dia.
-  const ordem = ["agenda", "clientes", "confirmacoes", "recuperar", "financeiro", "whatsapp", "inicio", "vendas", "pacotes", "impostos", "instagram"];
+  const ordem = ["agenda", "clientes", "confirmacoes", "negocios", "recuperar", "financeiro", "whatsapp", "inicio", "vendas", "pacotes", "impostos", "vendedores", "instagram"];
   const escondidos = new Set(["inicio", "vendas", "pacotes", "impostos"]);
   const confirmacoes: ItemNav | null = podeVer("ver_clientes") && temAgenda ? { id: "confirmacoes", rota: "confirmacoes", nome: "Confirmações", icone: "check", secao: "operacao" } : null;
   return [...lista, ...(confirmacoes ? [confirmacoes] : [])]

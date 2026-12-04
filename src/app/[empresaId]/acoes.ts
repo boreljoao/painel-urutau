@@ -12,6 +12,7 @@ import { excluirVenda, explicarOrigem, origemDaVenda, restaurarVenda } from "@/l
 import { registrarAuditoria } from "@/lib/servidor/auditoria";
 import { acharOuCriarPorTelefone, clienteDaEmpresa } from "@/lib/servidor/clientes";
 import { conferirVenda } from "@/lib/servidor/conferencia";
+import { vendedorDaEmpresa } from "@/lib/servidor/vendedores";
 import { errosPorCampo, esquemaCliente, esquemaDespesa, esquemaVenda, formParaObjeto } from "@/lib/validacao";
 import { exigirPermissao } from "@/servidor/acesso";
 
@@ -41,6 +42,15 @@ async function clienteDaVenda(db: ReturnType<typeof obterDb>, empresaId: string,
   return c.id;
 }
 
+/** Quem vendeu (CRM): vazio = sem vendedor; um id de outra empresa é recusado. undefined = campo não veio no formulário. */
+async function lerVendedor(db: ReturnType<typeof obterDb>, empresaId: string, fd: FormData): Promise<{ id?: string | null; erro?: string }> {
+  if (!fd.has("vendedorId")) return {};
+  const id = String(fd.get("vendedorId") ?? "").trim() || null;
+  if (id && !(UUID_VENDEDOR.test(id) && (await vendedorDaEmpresa(db, empresaId, id)))) return { erro: "Vendedor inválido" };
+  return { id };
+}
+const UUID_VENDEDOR = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 /** Venda lançada à mão pelo painel. As mesmas regras do app: fonte e cliente têm de ser desta empresa. */
 export async function lancarVenda(empresaId: string, _: EstadoForm, fd: FormData): Promise<EstadoForm> {
   const ctx = await exigirPermissao(empresaId, "lancar");
@@ -56,8 +66,11 @@ export async function lancarVenda(empresaId: string, _: EstadoForm, fd: FormData
     .limit(1);
   if (!fonte) return { erros: { fonteReceitaId: "Escolha de onde veio a venda" }, valores };
   if (r.data.clienteId && !(await clienteDaEmpresa(db, empresaId, r.data.clienteId))) return { erros: { clienteId: "Cliente inválido" }, valores };
+  const vendedor = await lerVendedor(db, empresaId, fd);
+  if (vendedor.erro) return { erros: { vendedorId: vendedor.erro }, valores };
   const clienteId = await clienteDaVenda(db, empresaId, ctx.usuario.id, r.data.clienteId, lido.novoCliente);
   await db.insert(vendas).values({
+    vendedorId: vendedor.id ?? null,
     empresaId,
     criadoPor: ctx.usuario.id,
     data: r.data.data,
@@ -135,6 +148,8 @@ export async function editarVenda(empresaId: string, id: string, _: EstadoForm, 
   // Venda do caixa (itens e estoque) ou de um carro do pátio: o valor não muda solto aqui.
   const origem = explicarOrigem(await origemDaVenda(db, empresaId, id));
   if (!origem.valorLivre && r.data.valor !== a.valor) return { erros: { valor: origem.aviso ?? "O valor desta venda não muda por aqui." }, valores };
+  const vendedor = await lerVendedor(db, empresaId, fd);
+  if (vendedor.erro) return { erros: { vendedorId: vendedor.erro }, valores };
   const clienteId = await clienteDaVenda(db, empresaId, ctx.usuario.id, r.data.clienteId, lido.novoCliente);
   await db
     .update(vendas)
@@ -147,6 +162,7 @@ export async function editarVenda(empresaId: string, id: string, _: EstadoForm, 
       status: r.data.status,
       dataRecebimento: r.data.dataRecebimento,
       clienteId,
+      ...(vendedor.id !== undefined ? { vendedorId: vendedor.id } : {}),
       atualizadoEm: new Date(),
     })
     .where(and(eq(vendas.id, id), eq(vendas.empresaId, empresaId)));
