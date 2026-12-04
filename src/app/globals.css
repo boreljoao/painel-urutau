@@ -3906,7 +3906,7 @@ ul.lista-escolha,
 .config-menu { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .config-item { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--linha); border-radius: 12px; background: var(--superficie); cursor: grab; }
 .config-item:active { cursor: grabbing; }
-.config-item.oculto { opacity: 0.55; }
+.config-item.escondido { opacity: 0.55; }
 .config-item > .ic { width: 18px; height: 18px; color: var(--cor-texto, var(--cor)); }
 .config-item input:not([type="checkbox"]) { flex: 1 1 160px; min-width: 0; padding: 6px 10px; border: 1px solid transparent; border-radius: 8px; background: var(--tom); font: inherit; }
 .config-item input:not([type="checkbox"]):focus-visible { border-color: var(--cor); outline: none; }
