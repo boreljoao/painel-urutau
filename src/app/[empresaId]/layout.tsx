@@ -91,7 +91,7 @@ export default async function LayoutEmpresa({ children, params }: { children: Re
               </button>
             </form>
           </div>
-          <Mascote empresa={empresa.nome} />
+          <Mascote empresa={empresa.nome} assistente={pode(papel, "ver_painel") ? `/${empresaId}/assistente` : null} />
         </div>
       </aside>
       <main className="tela">

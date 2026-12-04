@@ -54,6 +54,8 @@ export function itensDoRamo({ perfil, papel, modulos }: Omit<Entrada, "config">)
     ...(perfil === "consultorio"
       ? pacote.abas.filter((a) => a.rota === "agenda").map((a) => podeVer("ver_clientes") && ({ id: a.id, rota: a.rota!, nome: a.titulo, icone: a.icone, secao: "operacao" as const, naBarra: true }))
       : []),
+    // Assistente: lê os dados da empresa e responde o que o dono perguntar (precisa ver os números).
+    podeVer("ver_painel") && { id: "assistente", rota: "assistente", nome: "Assistente", icone: "brilho", secao: "gestao", foraDaBarra: true },
     podeVer("ver_lancamentos") && { id: "vendas", rota: "vendas", nome: pacote.vocab.vendas, icone: "vendas", secao: "operacao" },
     podeVer("ver_clientes") && { id: "clientes", rota: "clientes", nome: pacote.vocab.clientes, icone: "clientes", secao: "operacao" },
     // Recuperar clientes: quem parou de comprar e uma mensagem pronta para a equipe revisar.
