@@ -165,7 +165,7 @@ export function ConfigPainel({
       <Reorder.Group axis="y" values={lista} onReorder={setLista} className="config-menu">
         <AnimatePresence initial={false}>
           {lista.map((i, n) => (
-            <Reorder.Item key={i.id} value={i} className={`config-item${i.oculto ? " oculto" : ""}`} whileDrag={{ scale: 1.02, boxShadow: "0 10px 24px rgb(0 0 0 / 12%)" }}>
+            <Reorder.Item key={i.id} value={i} className={`config-item${i.oculto ? " escondido" : ""}`} whileDrag={{ scale: 1.02, boxShadow: "0 10px 24px rgb(0 0 0 / 12%)" }}>
               <span className="config-pegar" aria-hidden>
                 ⠿
               </span>

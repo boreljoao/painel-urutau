@@ -100,8 +100,11 @@ const SERIES = [
 export function GraficoMeses({ titulo, pontos }: { titulo: string; pontos: PontoMes[] }) {
   const ref = useRef<HTMLDivElement>(null);
   const [serie, setSerie] = useState<(typeof SERIES)[number][0]>("faturamento");
+  // Tudo zerado: o eixo viraria "R$ 0, R$ 1, R$ 1…". Melhor dizer que ainda não há o que mostrar.
+  const vazio = pontos.every((p) => !p.faturamento && !p.despesas && !p.lucro);
   useEffect(() => {
-    const el = ref.current!;
+    const el = ref.current;
+    if (!el || vazio) return;
     const fmt = (v: number) => reaisCurto(v * 100);
     let vivo = true;
     graficos().then((Charts) => {
@@ -123,20 +126,26 @@ export function GraficoMeses({ titulo, pontos }: { titulo: string; pontos: Ponto
     return () => {
       vivo = false;
     };
-  }, [pontos, serie]);
+  }, [pontos, serie, vazio]);
   return (
     <>
       <header className="cartao-topo">
         <h2>{titulo}</h2>
-        <div className="alternar" role="group" aria-label="O que mostrar">
-          {SERIES.map(([id, nome]) => (
-            <button key={id} type="button" aria-pressed={serie === id} onClick={() => setSerie(id)}>
-              {nome}
-            </button>
-          ))}
-        </div>
+        {!vazio && (
+          <div className="alternar" role="group" aria-label="O que mostrar">
+            {SERIES.map(([id, nome]) => (
+              <button key={id} type="button" aria-pressed={serie === id} onClick={() => setSerie(id)}>
+                {nome}
+              </button>
+            ))}
+          </div>
+        )}
       </header>
-      <div ref={ref} className="grafico" />
+      {vazio ? (
+        <p className="vazio grafico-vazio">Os meses aparecem aqui quando houver faturamento ou despesas lançados.</p>
+      ) : (
+        <div ref={ref} className="grafico" />
+      )}
     </>
   );
 }

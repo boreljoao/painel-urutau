@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { obterDb } from "@/db";
-import { etapaNegocioEnum, finalidadeImovelEnum, statusImovelEnum } from "@/db/schema";
+import { etapaNegocioEnum, finalidadeImovelEnum, formaPagamentoEnum, statusImovelEnum } from "@/db/schema";
 import { dataValida, hoje } from "@/lib/datas";
 import { lerPercentual, lerReais } from "@/lib/dinheiro";
 import type { EstadoForm } from "@/lib/estado-form";
@@ -22,6 +22,7 @@ import {
   salvarNegocio,
 } from "@/lib/servidor/imobiliaria";
 import { exigirPermissao } from "@/servidor/acesso";
+import { funilDoPerfil } from "./funil";
 
 /** Imobiliária no painel: os formulários chegam aqui, conferidos, e vão para o serviço do app. */
 
@@ -141,6 +142,8 @@ export async function salvarNegocioAcao(empresaId: string, id: string | null, _:
   if (valor === undefined) erros.valor = "Valor inválido.";
   const proximoEm = texto(fd, "proximoEm") || null;
   if (proximoEm && !dataValida(proximoEm)) erros.proximoEm = "Data inválida.";
+  const vendedorId = texto(fd, "vendedorId") || null;
+  if (vendedorId && !z.uuid().safeParse(vendedorId).success) erros.vendedorId = "Vendedor inválido.";
   if (Object.keys(erros).length) return { erros, valores };
   try {
     await salvarNegocio(obterDb(), empresaId, ctx.usuario.id, id, {
@@ -150,6 +153,7 @@ export async function salvarNegocioAcao(empresaId: string, id: string | null, _:
       valorCentavos: valor ?? null,
       origem: texto(fd, "origem", 40),
       corretor: texto(fd, "corretor", 80),
+      vendedorId,
       procura: texto(fd, "procura", 600),
       proximoPasso: texto(fd, "proximoPasso", 200),
       proximoEm,
@@ -178,7 +182,10 @@ export async function fecharNegocioAcao(empresaId: string, id: string, _: Estado
   const ctx = await exigirPermissao(empresaId, "lancar");
   const valores = valoresDe(fd);
   const valor = dinheiro(fd, "valor");
-  const pcm = lerPercentual(texto(fd, "comissao"));
+  // Só a imobiliária fecha pela comissão; nos outros ramos entra o valor cheio. Decide o servidor, pelo ramo.
+  const modo = funilDoPerfil(ctx.empresa.perfil).fechaComo;
+  const pcm = modo === "venda" ? 0 : lerPercentual(texto(fd, "comissao"));
+  const forma = formaPagamentoEnum.enumValues.find((f) => f === texto(fd, "formaPagamento"));
   const data = texto(fd, "data") || hoje();
   const erros: Record<string, string> = {};
   if (!valor) erros.valor = "Informe o valor fechado.";
@@ -186,12 +193,12 @@ export async function fecharNegocioAcao(empresaId: string, id: string, _: Estado
   if (!dataValida(data) || data > hoje()) erros.data = "Data inválida.";
   if (Object.keys(erros).length) return { erros, valores };
   try {
-    await fecharNegocio(obterDb(), empresaId, ctx.usuario.id, id, { valorCentavos: valor!, comissaoPcm: pcm!, data, recebido: fd.get("recebido") === "on" });
+    await fecharNegocio(obterDb(), empresaId, ctx.usuario.id, id, { valorCentavos: valor!, comissaoPcm: pcm!, data, recebido: fd.get("recebido") === "on", modo, formaPagamento: forma });
   } catch (e) {
     return { erros: { _: erroDe(e) }, valores };
   }
   atualizar(empresaId);
-  return { ok: "Negócio fechado. A comissão está nas receitas.", valores };
+  return { ok: modo === "venda" ? "Venda fechada. Ela já está nas vendas, com o vendedor." : "Negócio fechado. A comissão está nas receitas.", valores };
 }
 
 // ─── Locação ─────────────────────────────────────────────────────────────────

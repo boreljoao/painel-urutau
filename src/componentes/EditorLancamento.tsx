@@ -7,6 +7,7 @@ import { listarCategorias, listarFontes, obterDespesa, obterVenda } from "@/lib/
 import { editarDespesa, editarVenda, excluirLancamento, restaurarLancamento } from "@/app/[empresaId]/acoes";
 import { exigirAcesso } from "@/servidor/acesso";
 import { explicarOrigem, origemDaVenda } from "@/lib/servidor/ciclo-venda";
+import { listarVendedores } from "@/lib/servidor/vendedores";
 import { AvisoPagina, EditarLancamento } from "./editar";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -24,18 +25,21 @@ export async function EditorLancamento({ empresaId, tipo, id, ...destinos }: { e
   const ctx = await exigirAcesso(empresaId, "ver_lancamentos");
   const l = tipo === "venda" ? await obterVenda(ctx, id) : await obterDespesa(ctx, id);
   if (!l || !podeAlterarLancamento(ctx.papel, ctx.usuario.id, l.criadoPor)) return null;
-  const [todasFontes, todasCategorias, clientes, origem] = await Promise.all([
+  const [todasFontes, todasCategorias, clientes, origem, equipe] = await Promise.all([
     listarFontes(empresaId, false),
     listarCategorias(empresaId, false),
     opcoesDeClientes(obterDb(), empresaId),
     tipo === "venda" ? origemDaVenda(obterDb(), empresaId, id).then(explicarOrigem) : undefined,
+    tipo === "venda" ? listarVendedores(obterDb(), empresaId) : [],
   ]);
+  // Vendedor que saiu da equipe continua aparecendo na venda que ele fez.
+  const vendedores = equipe.filter((v) => v.ativo || ("vendedorId" in l && v.id === l.vendedorId)).map((v) => ({ id: v.id, nome: v.ativo ? v.nome : `${v.nome} (saiu)` }));
   // Uma fonte ou categoria desativada depois do lançamento ainda precisa aparecer na lista.
   const fontes = todasFontes.filter((f) => f.ativo || ("fonteReceitaId" in l && f.id === l.fonteReceitaId));
   const categorias = todasCategorias.filter((c) => c.ativo || ("categoriaId" in l && c.id === l.categoriaId));
   const inicial: Record<string, string> =
     tipo === "venda" && "formaPagamento" in l
-      ? { valor: centavosParaInput(l.valorCentavos), data: l.data, descricao: l.descricao, fonteReceitaId: l.fonteReceitaId, formaPagamento: l.formaPagamento, status: l.status, dataRecebimento: l.dataRecebimento, clienteId: l.clienteId ?? "" }
+      ? { valor: centavosParaInput(l.valorCentavos), data: l.data, descricao: l.descricao, fonteReceitaId: l.fonteReceitaId, formaPagamento: l.formaPagamento, status: l.status, dataRecebimento: l.dataRecebimento, clienteId: l.clienteId ?? "", vendedorId: l.vendedorId ?? "" }
       : "categoriaId" in l
         ? { valor: centavosParaInput(l.valorCentavos), data: l.data, descricao: l.descricao, categoriaId: l.categoriaId, status: l.status, vencimento: l.vencimento, pagoEm: l.pagoEm ?? "" }
         : {};
@@ -51,6 +55,7 @@ export async function EditorLancamento({ empresaId, tipo, id, ...destinos }: { e
       editar={(tipo === "venda" ? editarVenda : editarDespesa).bind(null, empresaId, id)}
       excluir={excluirLancamento.bind(null, empresaId, tipo, id)}
       origem={origem}
+      vendedores={vendedores}
       {...destinos}
     />
   );

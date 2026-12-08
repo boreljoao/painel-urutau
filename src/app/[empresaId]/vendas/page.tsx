@@ -68,9 +68,11 @@ export default async function Vendas({
     (v) =>
       (!sp.fonte || v.fonteId === sp.fonte) &&
       (ver === "" || (ver === "conferir" ? aConferir.has(v.id) : v.status === ver)) &&
-      (!q || `${v.descricao} ${v.fonte} ${v.autor ?? ""}`.toLowerCase().includes(q)),
+      (!q || `${v.descricao} ${v.fonte} ${v.autor ?? ""} ${v.vendedor ?? ""}`.toLowerCase().includes(q)),
   );
   const somaLista = lista.reduce((s, v) => s + v.valor, 0);
+  // CRM: a coluna Vendedor só aparece quando a empresa marca quem vendeu.
+  const temVendedor = todas.some((v) => v.vendedorId);
   // Mês cheio passa de centenas de vendas: mostra de 50 em 50.
   const ate = Math.max(50, Math.min(Number(sp.ate) || 50, 5000));
   const visiveis = lista.slice(0, ate);
@@ -158,7 +160,7 @@ export default async function Vendas({
             <label className="campo-busca">
               <Icone nome="busca" />
               <span className="oculto">Buscar venda</span>
-              <input name="q" defaultValue={sp.q} placeholder="Buscar por descrição, fonte ou quem lançou" />
+              <input name="q" defaultValue={sp.q} placeholder="Buscar por descrição, fonte, vendedor ou quem lançou" />
             </label>
             <nav className="alternar" aria-label="Situação">
               {SITUACOES.filter((s) => s.id !== "conferir" || podeConferir).map((s) => (
@@ -183,6 +185,7 @@ export default async function Vendas({
                     <th>Venda</th>
                     <th>Fonte</th>
                     <th>Pagamento</th>
+                    {temVendedor && <th>Vendedor</th>}
                     <th>{veTudo ? "Lançou" : "Situação"}</th>
                     <th className="num">Valor</th>
                     <th aria-label="Ações" />
@@ -200,6 +203,7 @@ export default async function Vendas({
                         </td>
                         <td>{v.fonte}</td>
                         <td>{NOME_FORMA[v.formaPagamento]}</td>
+                        {temVendedor && <td>{v.vendedor ?? <span className="nota">—</span>}</td>}
                         <td>{veTudo ? (v.autor?.split(" ")[0] ?? "Automático") : v.status === "recebido" ? "Recebida" : "A receber"}</td>
                         <td className="num">{reais(v.valor, true)}</td>
                         <td className="num">
@@ -222,7 +226,7 @@ export default async function Vendas({
                 </tbody>
                 <tfoot>
                   <tr>
-                    <td colSpan={5} className="nota">
+                    <td colSpan={temVendedor ? 6 : 5} className="nota">
                       {lista.length === todas.length ? `${lista.length} vendas` : `${lista.length} de ${todas.length} vendas`}
                     </td>
                     <td className="num">

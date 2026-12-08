@@ -13,6 +13,8 @@ const CORES: Record<Perfil, { cor: string; clara: string }> = {
   contabilidade: { cor: "#3d3a8c", clara: "#e8e7f6" },
   financas: { cor: "#141b34", clara: "#e5e7ef" },
   imobiliaria: { cor: "#16506a", clara: "#e2edf2" },
+  // O olho do urutau: âmbar na noite.
+  agencia: { cor: "#8a5a00", clara: "#f6ecd9" },
 };
 
 export const corDoPerfil = (perfil: Perfil) => CORES[perfil] ?? CORES.financas;

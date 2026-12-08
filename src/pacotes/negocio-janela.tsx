@@ -1,14 +1,15 @@
 "use client";
 
 /**
- * Um interessado no funil: dados, etapa, fechar (lança a comissão) ou perder (com o motivo).
+ * Um negócio no funil (qualquer ramo): dados, vendedor, etapa, fechar ou perder (com o motivo).
+ * Na imobiliária fechar lança a comissão; nos outros ramos, a venda cheia com o vendedor.
  * Guiada pelo endereço (?novo=1 ou ?editar=<id>).
  */
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import type { EtapaNegocio } from "@/db/schema";
 import type { EstadoForm } from "@/lib/estado-form";
-import { MOTIVOS_PERDA, NOME_ETAPA, ORIGENS_LEAD } from "@/lib/imobiliaria";
+import type { VocabFunil } from "./funil";
 import { Icone } from "@/componentes/Icone";
 import { Campo2 as Campo, useSalvar } from "@/componentes/lancar";
 
@@ -19,6 +20,9 @@ interface Edicao {
   mover: (etapa: string, motivo?: string) => Promise<{ erro?: string }>;
   fechar: AcaoForm;
   comissaoPadrao: string;
+  /** Comissão do vendedor do negócio (pcm), para mostrar quanto ele ganha ao fechar. */
+  comissaoVendedorPcm: number;
+  nomeVendedor: string | null;
   whatsapp: string | null;
   /** Link para o simulador de financiamento já preenchido (só negócio de compra). */
   simular?: string | null;
@@ -26,12 +30,16 @@ interface Edicao {
 
 interface Opcoes {
   titulo: string;
+  vocab: VocabFunil;
   salvar: AcaoForm;
   inicial: Record<string, string>;
   hoje: string;
   fechar: string;
   clientes: { id: string; nome: string }[];
   imoveis: { id: string; rotulo: string }[];
+  vendedores: { id: string; nome: string }[];
+  /** Onde cadastrar cliente novo (a lista do negócio só traz quem já está cadastrado). */
+  novoCliente: string;
   edicao?: Edicao;
 }
 
@@ -40,6 +48,7 @@ const lerCampo = (s: string | undefined) => {
   const n = Number(s.replace(/\./g, "").replace(",", "."));
   return Number.isFinite(n) ? Math.round(n * 100) : null;
 };
+const nomeEtapa = (v: VocabFunil, e: EtapaNegocio) => (e === "fechado" ? "Fechado" : e === "perdido" ? "Perdido" : v.etapas[e].nome);
 const reais = (c: number) => (c / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
 
 export function JanelaNegocio(o: Opcoes) {
@@ -57,7 +66,7 @@ export function JanelaNegocio(o: Opcoes) {
     <dialog ref={janela} className="janela janela-agenda" aria-labelledby="negocio-titulo" onClose={() => router.replace(o.fechar, { scroll: false })} onClick={(e) => e.target === janela.current && janela.current.close()}>
       <header className="janela-topo">
         <h2 id="negocio-titulo">{o.titulo}</h2>
-        {o.edicao && <span className={`pilula etapa-${o.edicao.etapa}`}>{NOME_ETAPA[o.edicao.etapa]}</span>}
+        {o.edicao && <span className={`pilula etapa-${o.edicao.etapa}`}>{nomeEtapa(o.vocab, o.edicao.etapa)}</span>}
         <button type="button" className="fechar" aria-label="Fechar" onClick={() => janela.current?.close()}>
           ×
         </button>
@@ -76,15 +85,15 @@ export function JanelaNegocio(o: Opcoes) {
           </a>
         </p>
       )}
-      {aberto && o.edicao && <Etapas e={o.edicao} />}
-      {aberto && o.edicao && <Fechar e={o.edicao} valor={o.inicial.valor} hoje={o.hoje} />}
+      {aberto && o.edicao && <Etapas e={o.edicao} vocab={o.vocab} />}
+      {aberto && o.edicao && <Fechar e={o.edicao} vocab={o.vocab} valor={o.inicial.valor} hoje={o.hoje} />}
       <FormNegocio {...o} salvo={() => janela.current?.close()} />
-      {aberto && o.edicao && <Perder e={o.edicao} fechar={() => janela.current?.close()} />}
+      {aberto && o.edicao && <Perder e={o.edicao} vocab={o.vocab} fechar={() => janela.current?.close()} />}
     </dialog>
   );
 }
 
-function Etapas({ e }: { e: Edicao }) {
+function Etapas({ e, vocab }: { e: Edicao; vocab: VocabFunil }) {
   const router = useRouter();
   const [pendente, iniciar] = useTransition();
   const [erro, setErro] = useState<string>();
@@ -106,7 +115,7 @@ function Etapas({ e }: { e: Edicao }) {
               })
             }
           >
-            {NOME_ETAPA[s]}
+            {nomeEtapa(vocab, s)}
           </button>
         ))}
       </div>
@@ -119,8 +128,9 @@ function Etapas({ e }: { e: Edicao }) {
   );
 }
 
-/** Fechou: mostra a comissão antes de lançar. */
-function Fechar({ e, valor, hoje }: { e: Edicao; valor?: string; hoje: string }) {
+/** Fechou: mostra o que entra (comissão ou venda) e quanto o vendedor ganha, antes de lançar. */
+function Fechar({ e, vocab, valor, hoje }: { e: Edicao; vocab: VocabFunil; valor?: string; hoje: string }) {
+  const venda = vocab.fechaComo === "venda";
   const router = useRouter();
   const [aberto, setAberto] = useState(false);
   const [v1, setV1] = useState(valor ?? "");
@@ -129,13 +139,15 @@ function Fechar({ e, valor, hoje }: { e: Edicao; valor?: string; hoje: string })
   const centavos = lerCampo(v1);
   const p = Number(pct.replace(",", "."));
   const comissao = centavos != null && Number.isFinite(p) ? Math.round((centavos * p) / 100) : null;
+  const entra = venda ? centavos : comissao;
+  const doVendedor = entra != null && e.comissaoVendedorPcm > 0 ? Math.round((entra * e.comissaoVendedorPcm) / 100_000) : null;
   if (!aberto)
     return (
       <div className="agenda-receber">
         <button type="button" className="botao" onClick={() => setAberto(true)}>
           <Icone nome="check" /> Fechar negócio
         </button>
-        <span className="nota">A comissão entra nas receitas e o imóvel sai da carteira.</span>
+        <span className="nota">{venda ? `Vira venda, com o ${vocab.responsavel.toLowerCase()}.` : "A comissão entra nas receitas e o imóvel sai da carteira."}</span>
       </div>
     );
   return (
@@ -144,18 +156,37 @@ function Fechar({ e, valor, hoje }: { e: Edicao; valor?: string; hoje: string })
       <Campo rotulo="Valor fechado (R$)" erro={erros.valor}>
         <input name="valor" inputMode="decimal" defaultValue={v.valor} onChange={(x) => setV1(x.target.value)} required autoFocus />
       </Campo>
-      <Campo rotulo="Comissão (%)" erro={erros.comissao}>
-        <input name="comissao" inputMode="decimal" defaultValue={v.comissao} onChange={(x) => setPct(x.target.value)} />
-      </Campo>
+      {venda ? (
+        <Campo rotulo="Pagamento">
+          <select name="formaPagamento" defaultValue="pix">
+            <option value="pix">Pix</option>
+            <option value="credito">Crédito</option>
+            <option value="debito">Débito</option>
+            <option value="dinheiro">Dinheiro</option>
+            <option value="boleto">Boleto</option>
+            <option value="transferencia">Transferência</option>
+            <option value="outro">Outro</option>
+          </select>
+        </Campo>
+      ) : (
+        <Campo rotulo="Comissão (%)" erro={erros.comissao}>
+          <input name="comissao" inputMode="decimal" defaultValue={v.comissao} onChange={(x) => setPct(x.target.value)} />
+        </Campo>
+      )}
       <Campo rotulo="Dia" erro={erros.data}>
         <input name="data" type="date" defaultValue={v.data} max={hoje} />
       </Campo>
       <label className="campo-check">
-        <input type="checkbox" name="recebido" /> Comissão já recebida
+        <input type="checkbox" name="recebido" defaultChecked={venda} /> {venda ? "Já recebi" : "Comissão já recebida"}
       </label>
-      {comissao != null && comissao > 0 && (
+      {!venda && comissao != null && comissao > 0 && (
         <p className="negocio-comissao largo">
           Comissão da imobiliária: <b>{reais(comissao)}</b>
+        </p>
+      )}
+      {doVendedor != null && doVendedor > 0 && (
+        <p className="negocio-comissao largo">
+          {e.nomeVendedor} ganha <b>{reais(doVendedor)}</b> de comissão
         </p>
       )}
       {erros._ && (
@@ -170,9 +201,9 @@ function Fechar({ e, valor, hoje }: { e: Edicao; valor?: string; hoje: string })
   );
 }
 
-function Perder({ e, fechar }: { e: Edicao; fechar: () => void }) {
+function Perder({ e, vocab, fechar }: { e: Edicao; vocab: VocabFunil; fechar: () => void }) {
   const [aberto, setAberto] = useState(false);
-  const [motivo, setMotivo] = useState(MOTIVOS_PERDA[0]);
+  const [motivo, setMotivo] = useState(vocab.motivosPerda[0]);
   const [erro, setErro] = useState<string>();
   const [pendente, iniciar] = useTransition();
   return (
@@ -180,7 +211,7 @@ function Perder({ e, fechar }: { e: Edicao; fechar: () => void }) {
       {aberto ? (
         <>
           <select value={motivo} onChange={(x) => setMotivo(x.target.value)} aria-label="Motivo da perda">
-            {MOTIVOS_PERDA.map((m) => (
+            {vocab.motivosPerda.map((m) => (
               <option key={m}>{m}</option>
             ))}
           </select>
@@ -205,7 +236,7 @@ function Perder({ e, fechar }: { e: Edicao; fechar: () => void }) {
         </>
       ) : (
         <button type="button" className="botao-texto-perigo" onClick={() => setAberto(true)}>
-          Perdemos este negócio
+          {vocab.imobiliaria ? "Perdemos este negócio" : "Não fechou"}
         </button>
       )}
     </footer>
@@ -218,9 +249,9 @@ function FormNegocio(o: Opcoes & { salvo: () => void }) {
   return (
     <form key={versao} action={enviar} className="form-lancar">
       {o.edicao && <h3 className="largo">Dados do negócio</h3>}
-      <Campo rotulo="Cliente" erro={erros.clienteId} largo>
+      <Campo rotulo={o.vocab.pessoa} erro={erros.clienteId} largo>
         <select name="clienteId" defaultValue={v.clienteId ?? ""} required>
-          <option value="">Escolha o cliente</option>
+          <option value="">Escolha {o.vocab.pessoa === "Paciente" ? "o paciente" : "o cliente"}</option>
           {o.clientes.map((c) => (
             <option key={c.id} value={c.id}>
               {c.nome}
@@ -228,6 +259,12 @@ function FormNegocio(o: Opcoes & { salvo: () => void }) {
           ))}
         </select>
       </Campo>
+      {!o.edicao && (
+        <p className="nota largo">
+          Não está na lista? <a href={o.novoCliente}>Cadastre primeiro</a> (nome e WhatsApp bastam).
+        </p>
+      )}
+      {o.vocab.imobiliaria && (
       <div className="campo-form largo">
         <span>Quer</span>
         <div className="alternar" role="radiogroup" aria-label="Tipo de negócio">
@@ -242,6 +279,8 @@ function FormNegocio(o: Opcoes & { salvo: () => void }) {
         </div>
         <input type="hidden" name="tipo" value={tipo} />
       </div>
+      )}
+      {o.vocab.imobiliaria && (
       <Campo rotulo="Imóvel de interesse" erro={erros.imovelId} largo>
         <select name="imovelId" defaultValue={v.imovelId ?? ""}>
           <option value="">Ainda procurando</option>
@@ -252,22 +291,31 @@ function FormNegocio(o: Opcoes & { salvo: () => void }) {
           ))}
         </select>
       </Campo>
+      )}
       <Campo rotulo={tipo === "locacao" ? "Aluguel em vista (R$)" : "Valor em vista (R$)"} erro={erros.valor}>
         <input name="valor" inputMode="decimal" defaultValue={v.valor} placeholder="0,00" />
       </Campo>
       <Campo rotulo="Como chegou" erro={erros.origem}>
         <select name="origem" defaultValue={v.origem ?? ""}>
           <option value="">Não sei</option>
-          {ORIGENS_LEAD.map((x) => (
+          {o.vocab.origens.map((x) => (
             <option key={x}>{x}</option>
           ))}
         </select>
       </Campo>
-      <Campo rotulo="Corretor" erro={erros.corretor}>
-        <input name="corretor" defaultValue={v.corretor} maxLength={80} />
+      <Campo rotulo={o.vocab.responsavel} erro={erros.vendedorId}>
+        <select name="vendedorId" defaultValue={v.vendedorId ?? ""}>
+          <option value="">{v.corretor ? `${v.corretor} (antigo)` : "Ninguém ainda"}</option>
+          {o.vendedores.map((x) => (
+            <option key={x.id} value={x.id}>
+              {x.nome}
+            </option>
+          ))}
+        </select>
+        <input type="hidden" name="corretor" value={v.corretor ?? ""} />
       </Campo>
-      <Campo rotulo="O que procura" erro={erros.procura} largo>
-        <input name="procura" defaultValue={v.procura} maxLength={600} placeholder="Ex.: 3 quartos perto da praia, até R$ 600 mil, aceita financiamento" />
+      <Campo rotulo={o.vocab.procura.rotulo} erro={erros.procura} largo>
+        <input name="procura" defaultValue={v.procura} maxLength={600} placeholder={o.vocab.procura.exemplo} />
       </Campo>
       <Campo rotulo="Próximo passo" erro={erros.proximoPasso}>
         <input name="proximoPasso" defaultValue={v.proximoPasso} maxLength={200} placeholder="Ex.: mandar 3 opções" />

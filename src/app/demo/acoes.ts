@@ -5,11 +5,14 @@ import type { Perfil } from "@/db/schema";
 import { hoje, mesAtual, somarMeses } from "@/lib/datas";
 import { encerrarSessao, iniciarSessao, obterUsuarioAtual } from "@/lib/servidor/auth";
 import { ehDemo } from "@/lib/demo";
+import { modoDemo, urlDemo } from "@/lib/ambiente";
 import { RAMOS_DEMO, criarDemo, demoAberta, limparDemos } from "@/servidor/demo";
 import { freio, freioPorIp } from "@/servidor/freio";
 
 /** Abre um painel de exemplo do ramo: conta de visitante nova, com dados de alguns meses. */
 export async function abrirDemo(perfil: Perfil) {
+  // O painel de verdade não cria exemplos no banco das empresas reais: manda para a demonstração.
+  if (!modoDemo()) redirect(`${urlDemo()}/demo?ramo=${encodeURIComponent(perfil)}`);
   if (!RAMOS_DEMO.includes(perfil)) redirect("/demo");
   // Já está num exemplo desse ramo: reabre o mesmo, sem criar outro nem gastar o limite.
   const atual = await obterUsuarioAtual();

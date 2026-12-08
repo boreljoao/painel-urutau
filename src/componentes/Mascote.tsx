@@ -6,6 +6,7 @@
  * O desenho é o mesmo do site da Urutau (urutau-site/src/components/Owl.jsx), só pousado.
  */
 import { animate, motion, useMotionValue, useSpring, useTransform } from "motion/react";
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { Icone } from "./Icone";
@@ -115,7 +116,8 @@ const ASSUNTOS = [
   { id: "outro", rotulo: "Outro assunto", texto: "o painel" },
 ];
 
-export function Mascote({ empresa }: { empresa: string }) {
+/** `assistente`: endereço do assistente de dados, para quem pode ver os números da empresa. */
+export function Mascote({ empresa, assistente }: { empresa: string; assistente?: string | null }) {
   const caminho = usePathname();
   const [aberta, setAberta] = useState(false);
   const raiz = useRef<HTMLDivElement>(null);
@@ -144,6 +146,16 @@ export function Mascote({ empresa }: { empresa: string }) {
       {aberta && (
         <section id="ajuda-urutau" className="ajuda" aria-label="Ajuda com o painel">
           <h2>Oi! Eu sou o urutau.</h2>
+          {assistente && (
+            <Link href={assistente} className="ajuda-assistente" onClick={() => setAberta(false)}>
+              <Icone nome="brilho" />
+              <span>
+                <b>Perguntar ao assistente</b>
+                <small>Ele lê os números da empresa e responde na hora.</small>
+              </span>
+              <Icone nome="seta" />
+            </Link>
+          )}
           <p>Ficou com dúvida em alguma coisa do painel? Escolha o assunto e a gente conversa pelo WhatsApp.</p>
           <ul>
             {ASSUNTOS.map((a) => (

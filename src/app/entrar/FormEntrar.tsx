@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState } from "react";
 import { entrar } from "../acoes";
 
@@ -15,6 +16,9 @@ export function FormEntrar() {
         <span>Senha</span>
         <input name="senha" type="password" autoComplete="current-password" required />
       </label>
+      <p className="nota entrar-troca">
+        <Link className="link" href="/recuperar">Esqueci minha senha</Link>
+      </p>
       {estado.erros?._ && (
         <p role="alert" className="erro">
           {estado.erros._}

@@ -23,6 +23,8 @@ import { pulsoDaEmpresa } from "./pulso";
 import { VisaoLoja } from "./VisaoLoja";
 import { VisaoRevenda } from "./VisaoRevenda";
 import { VisaoImobiliaria } from "./VisaoImobiliaria";
+import { VisaoAgencia } from "./VisaoAgencia";
+import { exigirAgencia } from "@/servidor/agencia";
 import { corDoPerfil } from "@/servidor/marca";
 
 export const metadata = { title: "Visão geral" };
@@ -105,6 +107,11 @@ export default async function VisaoGeral({
   const { empresa, papel, modulos, config } = ctx;
   const atual = mesAtual();
   const mes = mesValido(pedido) && pedido <= atual ? pedido : atual;
+  // Agência: os números vêm da Central, não dos lançamentos do painel.
+  if (empresa.perfil === "agencia") {
+    const ag = await exigirAgencia(empresaId);
+    return <VisaoAgencia empresa={ag.empresa} mes={mes} ligada={ag.ligada} />;
+  }
   const db = obterDb();
   await prepararEmpresa(db, empresa, mes, atual);
   const temWhatsapp = modulos.has("whatsapp") && pode(papel, "lancar");
@@ -402,7 +409,7 @@ export default async function VisaoGeral({
             <h2>
               {vazia
                 ? "Primeiros passos"
-                : `Faltam ${plural(faltam, "passo", "passos")} para o painel ficar completo`}
+                : `${faltam === 1 ? "Falta" : "Faltam"} ${plural(faltam, "passo", "passos")} para o painel ficar completo`}
             </h2>
             {vazia && (
               <p className="nota">

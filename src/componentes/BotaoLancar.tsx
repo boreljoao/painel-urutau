@@ -3,15 +3,23 @@ import { hoje } from "@/lib/datas";
 import { pode } from "@/lib/permissoes";
 import { opcoesDeClientes } from "@/lib/servidor/clientes";
 import { listarCategorias, listarFontes } from "@/lib/servidor/lancamentos";
+import { listarVendedores, vendedorDoUsuario } from "@/lib/servidor/vendedores";
 import { lancarDespesa, lancarVenda } from "@/app/[empresaId]/acoes";
 import { exigirAcesso } from "@/servidor/acesso";
 import { Lancar } from "./lancar";
 
 /** Carrega fontes, categorias e clientes e mostra o botão "Lançar" (só para quem pode lançar). */
 export async function BotaoLancar({ empresaId, inicial }: { empresaId: string; inicial?: "venda" | "despesa" }) {
-  const { papel } = await exigirAcesso(empresaId);
+  const { papel, usuario } = await exigirAcesso(empresaId);
   if (!pode(papel, "lancar")) return null;
-  const [fontes, categorias, clientes] = await Promise.all([listarFontes(empresaId), listarCategorias(empresaId), opcoesDeClientes(obterDb(), empresaId)]);
+  const db = obterDb();
+  const [fontes, categorias, clientes, vendedores, meu] = await Promise.all([
+    listarFontes(empresaId),
+    listarCategorias(empresaId),
+    opcoesDeClientes(db, empresaId),
+    listarVendedores(db, empresaId, { soAtivos: true }),
+    vendedorDoUsuario(db, empresaId, usuario.id),
+  ]);
   return (
     <Lancar
       inicial={inicial}
@@ -21,6 +29,8 @@ export async function BotaoLancar({ empresaId, inicial }: { empresaId: string; i
       clientes={clientes.map((c) => ({ id: c.id, nome: c.nome }))}
       lancarVenda={lancarVenda.bind(null, empresaId)}
       lancarDespesa={lancarDespesa.bind(null, empresaId)}
+      vendedores={vendedores.map((v) => ({ id: v.id, nome: v.nome }))}
+      vendedorPadrao={meu}
     />
   );
 }
