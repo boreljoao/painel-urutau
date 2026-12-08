@@ -17,7 +17,7 @@ const DO_RAMO: Partial<Record<Perfil, string[]>> = {
   revenda_veiculos: ["Como está o funil de vendas?", "Qual vendedor está mais longe da meta?"],
   alimentacao: ["Quais despesas mais cresceram?", "Qual dia da semana vende mais?"],
   servicos: ["Quais orçamentos estão parados?", "Como está a agenda da semana?"],
-  agencia: ["Como está o funil de vendas?", "Quais despesas mais pesam?"],
+  agencia: ["De onde vêm os meus contatos e quais fecham?", "Quem está esperando resposta no WhatsApp?"],
 };
 
 /** Um assistente que lê os dados da empresa e responde o que o dono perguntar. */
@@ -27,7 +27,7 @@ export default async function PaginaAssistente({ params }: { params: Promise<{ e
   const sugestoes = [...COMUNS.slice(0, 2), ...(DO_RAMO[ctx.empresa.perfil] ?? COMUNS.slice(2)), ...COMUNS.slice(2, 3)].slice(0, 5);
   return (
     <>
-      <Topo titulo="Assistente" sub="Pergunte sobre a sua empresa. Ele lê vendas, despesas, caixa, clientes e o funil para responder." />
+      <Topo titulo="Assistente" sub="Pergunte sobre a sua empresa. Ele lê vendas, despesas, caixa, clientes, o funil, o WhatsApp e o Instagram para responder." />
       <Assistente empresaId={empresaId} nome={ctx.usuario.nome.split(" ")[0]} sugestoes={sugestoes} />
     </>
   );

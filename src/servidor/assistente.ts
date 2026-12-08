@@ -6,6 +6,7 @@ import { obterDb } from "@/db";
 import { type Data, type Mes, hoje, mesAtual, mesValido, nomeDoMes, somarDias } from "@/lib/datas";
 import type { Contexto } from "@/lib/servidor/acesso";
 import { ErroAtendimento, comSubstituto, criarPadrao, formatoDaChave, type CriarMensagem } from "@/lib/servidor/atendimento";
+import { origemDosNegocios, resumoInstagram, resumoWhatsapp } from "@/lib/servidor/canais";
 import { listarContas } from "@/lib/servidor/contas";
 import { listarDividas } from "@/lib/servidor/dividas";
 import { painelEstoque } from "@/lib/servidor/estoque";
@@ -20,7 +21,7 @@ import { faturamentoDoMesAnteriorAteODia } from "./comparativo";
 
 /**
  * O assistente do painel: lê os dados da empresa (vendas, despesas, caixa, contas, clientes, funil,
- * vendedores, agenda, estoque, dívidas) e responde o que o dono perguntar. Só lê: nunca muda nada.
+ * vendedores, agenda, estoque, dívidas, WhatsApp, Instagram e a origem dos contatos) e responde o que o dono perguntar. Só lê: nunca muda nada.
  * Toda consulta usa a empresa de quem está logado (ctx.empresa.id); o modelo não escolhe empresa.
  * A conversa fica na tela de quem pergunta.
  */
@@ -46,6 +47,7 @@ const PROMPT = `Você é o assistente do Painel Urutau, dentro da conta de uma p
 O que você faz
 - Responde perguntas sobre a empresa com os dados reais do painel. Use as consultas; nunca invente número, nome ou data. Se a consulta não trouxer, diga que isso não está no painel.
 - Analisa: compara com o mês anterior e com os últimos 12 meses, aponta o que mudou, o que preocupa (caixa, contas atrasadas, despesas que cresceram, clientes sumidos, meta longe) e o que está indo bem.
+- Olha os canais: conversas do WhatsApp (quem espera resposta, o que os clientes querem), posts do Instagram (o que rendeu mais) e de onde vêm os contatos do funil (site, WhatsApp, Instagram, indicação) e quanto cada origem fecha. Se um canal não estiver ligado, diga isso e que a Urutau liga.
 - Termina análises com 1 a 3 ações concretas para esta semana, quando fizer sentido.
 - Você não altera nada no painel. Se pedirem para lançar, editar ou apagar, diga em qual tela fazer.
 
@@ -58,7 +60,7 @@ Como ler os números
 Como responder
 - Comece pela resposta. Curto e direto; nada de introdução nem resumo no fim.
 - Para listas, linhas começando com "- ". Use **negrito** só para o número mais importante. Sem tabelas e sem títulos.
-- Quando citar uma tela do painel, escreva o nome dela (Vendas, Despesas, Financeiro, Clientes, Funil, Vendedores e metas, Agenda, Estoque).`;
+- Quando citar uma tela do painel, escreva o nome dela (Vendas, Despesas, Financeiro, Clientes, Funil, Vendedores e metas, Agenda, Estoque, WhatsApp, Instagram).`;
 
 const mesProp = { type: "string", description: "Mês no formato AAAA-MM. Sem ele, o mês atual." } as const;
 
@@ -128,6 +130,23 @@ const FERRAMENTAS: BetaTool[] = [
     input_schema: { type: "object", properties: {} },
   },
   {
+    name: "whatsapp",
+    description:
+      "WhatsApp da empresa num período: se está ligado, conversas que falaram e que são novas, o que os clientes querem (intenção), quem espera a equipe, não lidas, respostas do atendente e da equipe, respostas para aprovar, falhas de envio e as conversas mais recentes com o resumo.",
+    input_schema: { type: "object", properties: { dias: { type: "integer", minimum: 1, maximum: 90, description: "Últimos quantos dias (padrão 30)." } } },
+  },
+  {
+    name: "instagram",
+    description: "Instagram da empresa num período: se está ligado, posts por situação, publicados, soma de visualizações, alcance, curtidas, comentários, salvos e compartilhamentos, resultado por formato, os melhores e piores posts e os próximos agendados.",
+    input_schema: { type: "object", properties: { dias: { type: "integer", minimum: 1, maximum: 365, description: "Últimos quantos dias (padrão 90)." } } },
+  },
+  {
+    name: "origem_dos_contatos",
+    description:
+      "De onde vêm os negócios do funil (site, diagnóstico do site, WhatsApp, Instagram, indicação…) num período: quantos entraram por origem, abertos, fechados, perdidos, valor fechado, conversão (Pcm), dias médios até fechar e quantos estão parados no começo há mais de 7 dias.",
+    input_schema: { type: "object", properties: { dias: { type: "integer", minimum: 1, maximum: 365, description: "Últimos quantos dias (padrão 90)." } } },
+  },
+  {
     name: "dividas",
     description: "Dívidas e empréstimos: saldo, parcelas do mês, o que está atrasado.",
     input_schema: { type: "object", properties: { mes: mesProp } },
@@ -149,6 +168,7 @@ const entradas = {
     limite: z.number().int().min(1).max(50).optional().catch(undefined),
   }),
   limite: z.object({ limite: z.number().int().min(1).max(30).optional().catch(undefined) }),
+  periodo: z.object({ dias: z.number().int().min(1).max(365).optional().catch(undefined) }),
 };
 
 /** Mês pedido pelo modelo, se válido e não futuro; senão o atual. */
@@ -316,6 +336,21 @@ async function executar(ctx: Contexto, nome: string, input: unknown, hojeData: D
   }
 
   if (nome === "estoque") return painelEstoque(db, empresaId);
+
+  if (nome === "whatsapp") {
+    const { dias } = entradas.periodo.parse(input ?? {});
+    return resumoWhatsapp(db, empresaId, Math.min(dias ?? 30, 90));
+  }
+
+  if (nome === "instagram") {
+    const { dias } = entradas.periodo.parse(input ?? {});
+    return resumoInstagram(db, empresaId, dias ?? 90);
+  }
+
+  if (nome === "origem_dos_contatos") {
+    const { dias } = entradas.periodo.parse(input ?? {});
+    return origemDosNegocios(db, empresaId, dias ?? 90);
+  }
 
   if (nome === "dividas") {
     const mes = mesPedido(entradas.mes.parse(input ?? {}).mes, atual);
